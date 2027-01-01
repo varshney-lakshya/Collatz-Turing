@@ -5,7 +5,7 @@ Machine-checked specification, operational tape semantics, bit-serial arithmetic
 correctness, drift bounds, collision-safety invariants, and soliton translation
 theorems for the autonomous 5-state, 4-symbol Syracuse transducer `M'`.
 
-Companion formalization for `paper/paper_revised.tex`.
+Companion formalization for `paper/syracuse_transducer.tex`.
 Dependencies: Pure Lean 4 (`v4.14.0`), zero external packages, zero `sorry`s,
 and standard logical axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/

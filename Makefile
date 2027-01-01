@@ -3,9 +3,9 @@
 # Target: Lean 4 Verification, Python Simulation, and Paper Compilation
 # ==============================================================================
 
-MAIN = paper_revised
+MAIN = syracuse_transducer
 TEX = paper/$(MAIN).tex
-BIB = paper/references_verified.bib
+BIB = paper/references.bib
 PDF = paper/$(MAIN).pdf
 PY = python
 SIM = simulator/verify_cyclic_transducer.py

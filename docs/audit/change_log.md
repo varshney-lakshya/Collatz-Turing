@@ -13,10 +13,10 @@ This log records all significant mathematical, formal-verification, manuscript, 
 5. **Collision Safety & Collatz Dependency (`Section 7` & `8`):** Added `dMaxHorizon`, `regime_I_finite_horizon` (unconditional Case 3), `regime_I_conditional_infinite` (Case 1), `infinite_supremum_obstruction` (Case 2), `gap_one_collides` (correcting the earlier misleading `regime_I_collision_freedom` claim at `gap ≥ 1`), derived `identical_words_gap_invariant` from `headStep`/`tailStep`, and explicitly parameterized global soliton convergence on `CollatzSyracuseHyp` (`collatz_implies_soliton_array`, proved equivalent to `OddCollatzHyp` via `collatz_hyp_equiv`).
 6. **Executable Benchmarks (`Section 9`):** Added kernel-verified execution traces `bench_7_1_S2_pass2_fusion` (establishing true fused output `@$$1000111@`), `bench_27_27_S3_pass6_fusion`, and `bench_27_27_peak_45` (`D_max(27,27) = 8`).
 
-## 2. Manuscript & Bibliography (`paper/paper_revised.tex`, `paper/references_verified.bib`)
+## 2. Manuscript & Bibliography (`paper/syracuse_transducer.tex`, `paper/references.bib`)
 
 1. **Page-1 Footer Removal:** Removed `\thanks{...}` intro footnote on page 1 per author request, retaining clean `\IEEEauthorblockN`/`\IEEEauthorblockA` header and moving repository/DOI metadata to `Reproducibility Statement`.
-2. **File Consolidation:** Replaced outdated `paper/syracuse_cyclic_array.tex` and `.pdf` with audited `paper/paper_revised.tex`, `paper/paper_revised.pdf`, and `paper/references_verified.bib` (`IEEEtran` 6 pages, 0 warnings, 0 overfull boxes).
+2. **Canonical Naming & Balanced Layout:** Replaced `paper/syracuse_cyclic_array.{tex,pdf}` with `paper/syracuse_transducer.{tex,pdf}` and `paper/references.bib` (6 balanced pages, 0 warnings, 0 overfull boxes).
 3. **Mathematical & Numerical Repairs:**
    - Added Section II (Related Work) distinguishing `M'` from Pascal Michel (2014) `(5, 4)` scalar machines and classical RTM literature (Bennett, Morita et al., Axelsen & Glück).
    - Fixed cumulative drift index convention ($\Delta_i(0)=0$, $\tau=0..t-1$) and replaced unjustified $\max_{t\ge 0}$ with $\sup_{t\ge 0}$, explicitly separating Cases 1–5.
@@ -25,6 +25,6 @@ This log records all significant mathematical, formal-verification, manuscript, 
 
 ## 3. Build & Repository Documentation (`Makefile`, `README.md`, `docs/audit/`)
 
-1. Updated `Makefile` (`MAIN = paper_revised`, added `lean` target, `bibtex` step, `preflight` checks).
-2. Updated `README.md` to reflect audited theorems, `paper/paper_revised.*`, and `docs/audit/` reports.
+1. Updated `Makefile` (`MAIN = syracuse_transducer`, added `lean` target, `bibtex` step, `preflight` checks).
+2. Updated `README.md` to reflect audited theorems, `paper/syracuse_transducer.*`, and `docs/audit/` reports.
 3. Created `docs/audit/{mathematical_audit.md, lean_verification_report.md, citation_audit.md, change_log.md}`.

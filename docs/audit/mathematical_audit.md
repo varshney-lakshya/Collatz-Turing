@@ -1,7 +1,7 @@
 # Mathematical Proof, Assumption, and Adversarial Audit
 
 **Target System:** Autonomous 5-state, 4-symbol cyclic Syracuse transducer $\mathcal{M}'$  
-**Audited Manuscript:** `paper/paper_revised.tex`  
+**Audited Manuscript:** `paper/syracuse_transducer.tex`  
 **Audit Standard:** Adversarial first-principles verification separating unconditional local/finite-horizon theorems from conditional global claims and open problems.
 
 ---

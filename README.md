@@ -3,10 +3,10 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24223304.svg)](https://doi.org/10.5281/zenodo.24223304)
 [![Lean 4](https://img.shields.io/badge/Lean_4-v4.14.0-blue.svg)](https://leanprover.github.io/)
 [![Formal Verification](https://img.shields.io/badge/Verification-0_sorry-success.svg)](lean/CyclicTransducer.lean)
-[![Format](https://img.shields.io/badge/Format-IEEEtran_6_pages-blue.svg)](paper/paper_revised.pdf)
+[![Format](https://img.shields.io/badge/Format-IEEEtran_6_pages-blue.svg)](paper/syracuse_transducer.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-This repository provides the audited mathematical specification, **pure Lean 4 operational and arithmetic formalization (`leanprover/lean4:v4.14.0`, zero external dependencies, zero `sorry`s, standard axioms only)**, Python discrete-event regression suite, verified BibTeX bibliography, and IEEE manuscript (`paper/paper_revised.tex` / `paper/paper_revised.pdf`) for the autonomous 5-state, 4-symbol cyclic Syracuse transducer `M'`.
+This repository provides the formal mathematical specification, **pure Lean 4 operational and arithmetic formalization (`leanprover/lean4:v4.14.0`, zero external dependencies, zero `sorry`s, standard axioms only)**, Python discrete-event regression suite, primary-source BibTeX bibliography, and IEEE manuscript (`paper/syracuse_transducer.tex` / `paper/syracuse_transducer.pdf`) for the autonomous 5-state, 4-symbol cyclic Syracuse transducer `M'`.
 
 ---
 
@@ -45,9 +45,9 @@ T_0 = @ w(N_1) $^S_1 w(N_2) $^S_2 ... w(N_n) $^S_n @^ω
 ```text
 Collatz-Turing/
 |-- paper/
-|   |-- paper_revised.tex              # Audited IEEEtran 6-page manuscript
-|   |-- paper_revised.pdf              # Compiled PDF (0 warnings, 0 overfull boxes)
-|   |-- references_verified.bib        # Verified primary-source BibTeX database
+|   |-- syracuse_transducer.tex        # IEEEtran 6-page manuscript (LaTeX source)
+|   |-- syracuse_transducer.pdf        # Compiled 6-page IEEEtran PDF (0 overfull boxes)
+|   |-- references.bib                 # Primary-source BibTeX database
 |   `-- figures/
 |       |-- fig1_tape_execution.png    # Single-word execution illustration
 |       `-- fig2_drift_mechanics.png   # Space-time drift mechanics
@@ -96,10 +96,10 @@ python simulator/verify_cyclic_transducer.py
 ### 4.3 Building the IEEE Manuscript (`pdflatex` + `bibtex`)
 ```bash
 cd paper
-pdflatex -interaction=nonstopmode paper_revised.tex
-bibtex paper_revised
-pdflatex -interaction=nonstopmode paper_revised.tex
-pdflatex -interaction=nonstopmode paper_revised.tex
+pdflatex -interaction=nonstopmode syracuse_transducer.tex
+bibtex syracuse_transducer
+pdflatex -interaction=nonstopmode syracuse_transducer.tex
+pdflatex -interaction=nonstopmode syracuse_transducer.tex
 ```
 Or run everything via `make preflight` (on Unix/GNU Make environments).
 

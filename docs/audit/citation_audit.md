@@ -1,6 +1,6 @@
 # Literature Search and Citation Verification Audit
 
-**Scope:** All bibliographic references in the audited manuscript `paper/paper_revised.tex` and `paper/references_verified.bib`, plus prior-art novelty analysis against small Collatz Turing machines and reversible Turing machine literature.
+**Scope:** All bibliographic references in `paper/syracuse_transducer.tex` and `paper/references.bib`, plus prior-art novelty analysis against small Collatz Turing machines and reversible Turing machine literature.
 
 ---
 
@@ -8,7 +8,7 @@
 
 | Key | Bibliographic Status | Primary Record Checked | Supported Claim in Paper | Audit Action |
 | :--- | :--- | :--- | :--- | :--- |
-| `lagarias1985` | **Verified** | J. C. Lagarias, *Amer. Math. Monthly* 92(1):3–23 (1985) | Standard Collatz / Syracuse formulation | Retained in `references_verified.bib` |
+| `lagarias1985` | **Verified** | J. C. Lagarias, *Amer. Math. Monthly* 92(1):3–23 (1985) | Standard Collatz / Syracuse formulation | Retained in `references.bib` |
 | `terras1976` | **Verified** | R. Terras, *Acta Arithmetica* 30(3):241–252 (1976) | Stopping-time framing of $3x+1$ | Retained |
 | `conway1972` | **Verified** | J. H. Conway, *Proc. 1972 Number Theory Conf.*, pp. 49–52 | Undecidability of generalized Collatz maps | Retained |
 | `margenstern2000` | **Verified** | M. Margenstern, *Theor. Comput. Sci.* 231(2):217–251 (2000) | Small Turing machine decidability frontiers | Retained |

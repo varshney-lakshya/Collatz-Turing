@@ -11,6 +11,7 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta, positioning, decorations.pathreplacing}
 \usepackage{hyperref}
+\usepackage{xurl}
 \usepackage{orcidlink}
 \usepackage{fontawesome5}
 
@@ -47,7 +48,7 @@
 \maketitle
 
 \begin{abstract}
-We formalize and audit an autonomous, cyclically pipelined 5-state Turing transducer $\mathcal{M}'$ over the four-symbol alphabet $\Gamma = \{@, \$, 0, 1\}$ that iteratively evaluates multi-trajectory Syracuse dynamics across a finite vector of positive integers $\mathbf{N} = \langle N_1, N_2, \dots, N_n \rangle$ on a single semi-infinite tape. In contrast to isolated scalar arithmetic Turing machines, pipelined multi-word evaluation introduces spatial coupling: transient bit-length expansion under Collatz ascent can drive carry writes across inter-word buffers and corrupt downstream operands. We establish the exact equivalence between one cyclic pass of $\mathcal{M}'$ and the single-pass affine operator $\widetilde{T}(n) = (3\,\oddcore(n)+1)/2$, prove structural unreachability of the undefined domain cells $(D, \$)$ and $(D, @)$ for all positive binary inputs, and derive sharp per-pass displacement bounds $\Delta\head(N,t) \in \{1,2\}$ and $\Delta\tail(N,t) = \nu_2(\widetilde{T}^t(N))+1$. For collision avoidance between adjacent words, we prove that instantaneous buffer spacing $\gap_t \ge 2$ is both necessary and sufficient for isolated non-interfering pass execution, establish an unconditional finite-horizon theorem ($\mathcal{D}_{\max}^{(H)}$), separate the finite-supremum ($\mathcal{D}_{\max} < \infty$) and infinite-supremum ($\mathcal{D}_{\max} = +\infty$) regimes for unrestricted execution, and prove that identical trajectories obey $\Delta\gap_t = -\Delta L_t$, collapsing the uniform $S=3$ counterexample $\mathbf{N} = \langle 27, 27 \rangle$ at Pass~6. Locally and unconditionally, we prove that the unique positive fixed point $N=2$ (kernel $\mathbf{s}=\texttt{01}_2$) forms a rigid travelling soliton with group velocity $v = 2$ cells per pass; globally, contingent explicitly on the Collatz convergence hypothesis $\mathcal{H}_{\mathrm{Collatz}}$, the supremum $\mathcal{D}_{\max}$ is proven finite and every vector relaxes to a phase-locked travelling soliton array. Operational semantics, carry-addition soundness, multi-word isolation, displacement bounds, and concrete counterexample traces are machine-checked in pure Lean~4 (\texttt{v4.14.0}) without \texttt{sorry} gaps or non-standard axioms.
+We formalize and analyze an autonomous, cyclically pipelined 5-state Turing transducer $\mathcal{M}'$ over the four-symbol alphabet $\Gamma = \{@, \$, 0, 1\}$ that iteratively evaluates multi-trajectory Syracuse dynamics across a finite vector of positive integers $\mathbf{N} = \langle N_1, N_2, \dots, N_n \rangle$ on a single semi-infinite tape. In contrast to isolated scalar arithmetic Turing machines, pipelined multi-word evaluation introduces spatial coupling: transient bit-length expansion under Collatz ascent can drive carry writes across inter-word buffers and corrupt downstream operands. We establish the exact equivalence between one cyclic pass of $\mathcal{M}'$ and the single-pass affine operator $\widetilde{T}(n) = (3\,\oddcore(n)+1)/2$, prove structural unreachability of the undefined domain cells $(D, \$)$ and $(D, @)$ for all positive binary inputs, and derive sharp per-pass displacement bounds $\Delta\head(N,t) \in \{1,2\}$ and $\Delta\tail(N,t) = \nu_2(\widetilde{T}^t(N))+1$. For collision avoidance between adjacent words, we prove that instantaneous buffer spacing $\gap_t \ge 2$ is both necessary and sufficient for isolated non-interfering pass execution, establish an unconditional finite-horizon theorem ($\mathcal{D}_{\max}^{(H)}$), separate the finite-supremum ($\mathcal{D}_{\max} < \infty$) and infinite-supremum ($\mathcal{D}_{\max} = +\infty$) regimes for unrestricted execution, and prove that identical trajectories obey $\Delta\gap_t = -\Delta L_t$, collapsing the uniform $S=3$ counterexample $\mathbf{N} = \langle 27, 27 \rangle$ at Pass~6. Locally and unconditionally, we prove that the unique positive fixed point $N=2$ (kernel $\mathbf{s}=\texttt{01}_2$) forms a rigid travelling soliton with group velocity $v = 2$ cells per pass; globally, contingent explicitly on the Collatz convergence hypothesis $\mathcal{H}_{\mathrm{Collatz}}$, the supremum $\mathcal{D}_{\max}$ is proven finite and every vector relaxes to a phase-locked travelling soliton array. Operational semantics, carry-addition soundness, multi-word isolation, displacement bounds, and concrete counterexample traces are machine-checked in pure Lean~4 (\texttt{v4.14.0}) without \texttt{sorry} gaps or non-standard axioms.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -74,7 +75,7 @@ This work presents an audited mathematical and machine-checked formulation of th
     \item \textbf{Unconditional machine semantics:} We prove that one forward-and-rewind pass of $\mathcal{M}'$ computes $\widetilde{T}(n) = (3\,\oddcore(n)+1)/2$ exactly for every $n \ge 1$, that the two undefined cells $(D,\$)$ and $(D,@)$ are never reached by valid positive operands, and that $\gap_t \ge 2$ suffices for single-pass non-interference between adjacent words.
     \item \textbf{Rigorous separation of drift regimes:} We explicitly distinguish finite-horizon buffering $\mathcal{D}_{\max}^{(H)} < \infty$ (unconditional), bounded global supremum $\mathcal{D}_{\max} < \infty$ (conditional), and potential infinite supremum $\mathcal{D}_{\max} = +\infty$ (where no fixed finite buffer exists), avoiding any unjustified claim of universal fixed-buffer finiteness.
     \item \textbf{Local vs.\ conditional soliton dynamics:} We prove unconditionally from the transition rules that $w(2) = \texttt{01}_2$ translates rigidly at $v=2$ cells/pass, and prove \emph{conditionally under $\mathcal{H}_{\mathrm{Collatz}}$} that $\mathcal{D}_{\max}$ is finite and the array freezes into a travelling soliton train.
-    \item \textbf{Honest Lean~4 correspondence:} All operational semantics (`step`/`steps`), arithmetic carry soundness, two-word isolation, drift regimes, conditional soliton convergence, and concrete trace counterexamples are verified in pure Lean~4 (\texttt{v4.14.0}) over standard axioms only.
+    \item \textbf{Honest Lean~4 correspondence:} All operational semantics (\texttt{step}/\texttt{steps}), arithmetic carry soundness, two-word isolation, drift regimes, conditional soliton convergence, and concrete trace counterexamples are verified in pure Lean~4 (\texttt{v4.14.0}) over standard axioms only.
 \end{enumerate}
 
 \section{Related Work}
@@ -120,7 +121,7 @@ For binary tape encoding, every $n \in \mathbb{Z}_{\ge 1}$ is encoded least-sign
 \subsection{Tape Model and Operational Cycle}
 Transducer $\mathcal{M}' = (Q, \Gamma, \delta)$ operates over states $Q = \{A, B, C, D, E\}$ and alphabet $\Gamma = \{@, \$, 0, 1\}$ on a semi-infinite tape indexed by $\mathbb{N}$:
 \begin{itemize}
-    \item Cells $0$ holds a permanent stationary left wall sentinel $@$.
+    \item Cell $0$ holds a permanent stationary left wall sentinel $@$.
     \item Data bits $0, 1$ encode positive integers in LSB-first order.
     \item Dynamic blank $\$$ separates consecutive words and carries transient MSB carry expansion.
     \item Beyond a finite active prefix, all tape cells hold sentinel $@$ ($@^\omega$), serving as a dynamically expandable right absorbing horizon.
@@ -352,6 +353,35 @@ Consequently, any identical pair whose trajectory undergoes net bit growth $L(\w
 
 \section{Stationary Kernel and Conditional Soliton Arrays}
 
+\begin{table*}[t]
+\caption{Traceability of Manuscript Claims to Lean~4 Declarations (\texttt{CyclicTransducer.lean}, Namespace \texttt{Syracuse}). Axioms: \texttt{--} = zero axioms; \texttt{P} = \texttt{propext}; \texttt{C} = \texttt{Classical.choice}; \texttt{Q} = \texttt{Quot.sound}.}
+\label{tab:lean_map}
+\centering
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{5pt}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.53\textwidth}c@{}}
+\toprule
+\textbf{Manuscript Claim} & \textbf{Lean~4 Declaration(s)} & \textbf{Axioms} \\
+\midrule
+18/20 active rules (Table~\ref{tab:transitions}) & \texttt{active\_transitions\_eq\_eighteen} & \texttt{--} \\
+Deterministic \texttt{step} / \texttt{steps} & \texttt{step\_deterministic}, \texttt{steps\_deterministic} & \texttt{--} \\
+Lemma~\ref{lem:syracuse_commute} ($T$--$\widetilde{T}$, unique fixed point) & \texttt{syracuseTilde\_iter\_oddCore}, \texttt{syracuseTilde\_fixed\_iff} & \texttt{P, Q} \\
+Theorem~\ref{thm:word_sound} (soundness \& $\bot$ unreachability) & \texttt{word\_pass\_sound\_blank}, \texttt{runListRight\_posBits\_add} & \texttt{P, C, Q} \\
+Pairwise multi-word isolation ($\gap \ge 2$) & \texttt{two\_words\_pass\_isolated} & \texttt{P, C, Q} \\
+Lemma~\ref{lem:disp_bounds} ($\Delta\head \in \{1,2\}$, $\Delta\tail \ge 1$) & \texttt{headStep\_bounds}, \texttt{tailStep\_pos} & \texttt{P, C, Q} \\
+Lemma~\ref{lem:gap_two} ($\gap=1$ failure vs.\ $\gap \ge 2$) & \texttt{gap\_one\_collides}, \texttt{write\_separation\_sound} & \texttt{P, Q} \\
+Theorem~\ref{thm:regimes} (Cases 1 \& 3) & \texttt{regime\_I\_finite\_horizon}, \texttt{regime\_I\_conditional\_infinite} & \texttt{P, Q} \\
+Theorem~\ref{thm:regimes} (Case 2 infinite supremum) & \texttt{infinite\_supremum\_obstruction} & \texttt{P, Q} \\
+Proposition~\ref{prop:identical_compression} ($\Delta\gap_t = -\Delta L_t$) & \texttt{identical\_words\_gap\_invariant} & \texttt{P, Q} \\
+Theorem~\ref{thm:soliton_local} ($v=2$ over \texttt{steps}) & \texttt{soliton\_pass\_exact} & \texttt{P, C, Q} \\
+Theorem~\ref{thm:soliton_cond} (conditional on $\mathcal{H}_{\mathrm{Collatz}}$) & \texttt{collatz\_implies\_soliton\_array}, \texttt{collatz\_hyp\_equiv} & \texttt{P, Q} \\
+Preimage inverse algebra & \texttt{reverse\_exactness} & \texttt{P, Q} \\
+Benchmarks C1.1, C1.3, Pass-45 peak & \texttt{bench\_7\_1\_S2\_pass2\_fusion}, \texttt{bench\_27\_27\_S3\_pass6\_fusion}, \texttt{bench\_27\_27\_peak\_45} & \texttt{--} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 We rigorously separate the local machine theorem for $\mathbf{s} = w(2) = \texttt{01}_2$ from global Collatz convergence.
 
 \begin{theorem}[Unconditional Soliton Translation]
@@ -388,7 +418,7 @@ Under $\mathcal{H}_{\mathrm{Collatz}}$, each word reaches $2$ by pass $t^*$, and
 In general, the frozen spacings $d_i$ depend on initial words and stopping times, rendering the asymptotic crystal spatially aperiodic.
 
 \section{Empirical Simulation Benchmarks}
-Discrete-event simulation using \texttt{verify\_cyclic\_transducer.py} independently corroborates our theorems and corrects two earlier numerical misstatements in unverified drafts:
+Discrete-event simulation via \texttt{verify\_\allowbreak cyclic\_\allowbreak transducer.py} independently corroborates our theorems and establishes exact collision-step and peak-drift values across three canonical stress tests:
 \begin{enumerate}
     \item \textbf{Minimal Collapse Boundary ($\mathbf{N} = \langle 7, 1 \rangle, S = 2$):} At Pass~1 ($7 \mapsto 11, 1 \mapsto 2$), the buffer shrinks from $2$ to $\gap_1 = 1$, producing $\texttt{@\$1101\$01@}$. On Pass~2, at step~23 $(B, \$) = (0, R, C)$ exhausts the sole remaining blank; at step~24 the head enters cell~$7$ (LSB~\texttt{0} of $w(2)$) in carry State~$C$, executing $(C, 0)\to(1, R, D)$, $(D, 1)\to(1, R, C)$, and $(C, @)\to(1, R, A)$, fusing both words into $\texttt{1000111}_2$ ($\texttt{@\$\$1000111@}$). With $S = 3$, $\gap_t \ge 2$ holds throughout ($3 \to 2 \to 2 \dots$).
     \item \textbf{Uniform $O(1)$ Counterexample ($\mathbf{N} = \langle 27, 27 \rangle, S = 3$):} The orbit under $\widetilde{T}$ begins $\langle 27, 41, 62, 47, 71, 107, 161 \rangle$ with binary lengths $L \in \{5, 6, 6, 6, 7, 7, 8\}$. By Proposition~\ref{prop:identical_compression}, $\gap_t$ drops strictly with each bit increase ($3 \to 2 \to 2 \to 2 \to 1 \to 1 \to 0$), collapsing into fused tape $\texttt{@\$\$\$\$\$\$\$1000010010000101@}$ at Pass~6.
@@ -397,35 +427,7 @@ Discrete-event simulation using \texttt{verify\_cyclic\_transducer.py} independe
 
 \section{Machine-Checked Lean~4 Formalization}
 \label{sec:lean_verification}
-The operational semantics, binary encoding invariants, arithmetic carry correctness, multi-word isolation, drift regimes, conditional soliton convergence, and concrete trace counterexamples are verified in \texttt{lean/CyclicTransducer.lean} using pure Lean~4 (\texttt{v4.14.0}) with zero external libraries, zero \texttt{sorry} gaps, zero \texttt{native\_decide} trust assumptions, and only Lean's standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Table~\ref{tab:lean_map} lists the audited correspondence between manuscript claims and Lean declarations.
-
-\begin{table*}[htbp]
-\caption{Traceability of Manuscript Claims to Lean~4 Declarations (\texttt{CyclicTransducer.lean}, Namespace \texttt{Syracuse})}
-\label{tab:lean_map}
-\centering
-\renewcommand{\arraystretch}{1.15}
-\footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
-\toprule
-\textbf{Manuscript Claim} & \textbf{Lean~4 Declaration} & \textbf{Axiom Dependencies} \\
-\midrule
-18/20 active rules (Table~\ref{tab:transitions}) & \texttt{active\_\allowbreak transitions\_\allowbreak eq\_\allowbreak eighteen} & None \\
-Deterministic \texttt{step} / \texttt{steps} & \texttt{step\_deterministic}, \texttt{steps\_deterministic} & None \\
-Lemma~\ref{lem:syracuse_commute} ($T$--$\widetilde{T}$, unique fixed point) & \texttt{syracuseTilde\_\allowbreak iter\_\allowbreak oddCore}, \texttt{syracuseTilde\_\allowbreak fixed\_\allowbreak iff} & \texttt{propext}, \texttt{Quot.sound} \\
-Theorem~\ref{thm:word_sound} (pass soundness \& $\bot$ unreachability) & \texttt{word\_\allowbreak pass\_\allowbreak sound\_\allowbreak blank}, \texttt{runListRight\_\allowbreak posBits\_\allowbreak add} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} \\
-Pairwise multi-word isolation ($\gap \ge 2$) & \texttt{two\_\allowbreak words\_\allowbreak pass\_\allowbreak isolated} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} \\
-Lemma~\ref{lem:disp_bounds} ($\Delta\head \in \{1,2\}$) & \texttt{headStep\_bounds}, \texttt{tailStep\_pos} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} \\
-Lemma~\ref{lem:gap_two} ($\gap=1$ failure vs.\ $\gap \ge 2$) & \texttt{gap\_one\_collides}, \texttt{write\_\allowbreak separation\_\allowbreak sound} & \texttt{propext}, \texttt{Quot.sound} \\
-Theorem~\ref{thm:regimes} (Cases 1 \& 3) & \texttt{regime\_I\_\allowbreak finite\_\allowbreak horizon}, \texttt{regime\_I\_\allowbreak conditional\_\allowbreak infinite} & \texttt{propext}, \texttt{Quot.sound} \\
-Theorem~\ref{thm:regimes} (Case 2 infinite supremum) & \texttt{infinite\_\allowbreak supremum\_\allowbreak obstruction} & \texttt{propext}, \texttt{Quot.sound} \\
-Proposition~\ref{prop:identical_compression} ($\Delta\gap_t = -\Delta L_t$) & \texttt{identical\_\allowbreak words\_\allowbreak gap\_\allowbreak invariant} & \texttt{propext}, \texttt{Quot.sound} \\
-Theorem~\ref{thm:soliton_local} ($v=2$ over \texttt{steps}) & \texttt{soliton\_\allowbreak pass\_\allowbreak exact} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} \\
-Theorem~\ref{thm:soliton_cond} (conditional on $\mathcal{H}_{\mathrm{Collatz}}$) & \texttt{collatz\_\allowbreak implies\_\allowbreak soliton\_\allowbreak array}, \texttt{collatz\_\allowbreak hyp\_\allowbreak equiv} & \texttt{propext}, \texttt{Quot.sound} \\
-Preimage inverse algebra & \texttt{reverse\_\allowbreak exactness} & \texttt{propext}, \texttt{Quot.sound} \\
-Benchmarks C1.1, C1.3, Pass-45 peak & \texttt{bench\_7\_1\_\allowbreak S2\_\allowbreak pass2\_\allowbreak fusion}, \texttt{bench\_27\_27\_\allowbreak S3\_\allowbreak pass6\_\allowbreak fusion}, \texttt{bench\_27\_27\_\allowbreak peak\_45} & None \\
-\bottomrule
-\end{tabular}
-\end{table*}
+The operational semantics, binary encoding invariants, arithmetic carry correctness, multi-word isolation, drift regimes, conditional soliton convergence, and concrete trace counterexamples are verified in \texttt{lean/\allowbreak CyclicTransducer.lean} using pure Lean~4 (\texttt{v4.14.0}) with zero external libraries, zero \texttt{sorry} gaps, zero \texttt{native\_decide} trust assumptions, and only Lean's standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Table~\ref{tab:lean_map} summarizes the correspondence between manuscript claims and Lean~4 declarations.
 
 \section{Discussion, Limitations, and Open Problems}
 \label{sec:discussion}
@@ -437,14 +439,13 @@ Although $\mathcal{M}'$ faithfully computes $\widetilde{T}(n)$ across isolated t
 \end{enumerate}
 
 \section{Conclusion}
-We have presented a corrected mathematical foundation and end-to-end machine-checked Lean~4 formalization of the 5-state, 4-symbol cyclic Syracuse transducer $\mathcal{M}'$. By proving carry-invariant arithmetic soundness directly on semi-infinite tape configurations, establishing $\gap_t \ge 2$ as the exact collision boundary, rigorously separating finite-horizon from conditional infinite-horizon buffer guarantees, and isolating unconditional soliton propagation from the global Collatz hypothesis, the resulting framework provides a verified baseline for pipelined arithmetic automata.
+We have established a formal mathematical framework and end-to-end machine-checked Lean~4 certification of the 5-state, 4-symbol cyclic Syracuse transducer $\mathcal{M}'$. By proving carry-invariant arithmetic soundness directly on semi-infinite tape configurations, establishing $\gap_t \ge 2$ as the exact collision boundary, rigorously separating finite-horizon from conditional infinite-horizon buffer guarantees, and isolating unconditional soliton propagation from the global Collatz hypothesis, the resulting model provides a reproducible baseline for pipelined arithmetic automata.
 
 \section*{Reproducibility Statement}
-\begin{sloppypar}
-The complete Lean~4 formalization (\texttt{lean/CyclicTransducer.lean}, pinned via \texttt{lean/lean-toolchain} to \texttt{leanprover/lean4:v4.14.0} with zero external dependencies), Python discrete-event regression suite (\texttt{simulator/verify\_cyclic\_transducer.py}), LaTeX source, verified BibTeX database, and audit reports are archived at \url{https://github.com/varshney-lakshya/Collatz-Turing} and Zenodo record \cite{varshney2026notes} (DOI: \href{https://doi.org/10.5281/zenodo.24223304}{10.5281/zenodo.24223304}). Verification is reproduced via \texttt{lake build} inside \texttt{lean/} and \texttt{python simulator/verify\_cyclic\_transducer.py}.
-\end{sloppypar}
+The complete Lean~4 formalization (\texttt{lean/\allowbreak CyclicTransducer.lean}, pinned via \texttt{lean/\allowbreak lean-\allowbreak toolchain} to \texttt{leanprover/\allowbreak lean4:\allowbreak v4.14.0} with zero external dependencies), Python regression suite (\texttt{simulator/\allowbreak verify\_\allowbreak cyclic\_\allowbreak transducer.py}), \LaTeX{} source, BibTeX database, and formal reports are archived at \url{https://github.com/varshney-lakshya/Collatz-Turing} and Zenodo record \cite{varshney2026notes} (DOI: \href{https://doi.org/10.5281/zenodo.24223304}{10.5281/zenodo.24223304}). Verification is reproduced via \texttt{lake build} inside \texttt{lean/} and \texttt{python simulator/\allowbreak verify\_\allowbreak cyclic\_\allowbreak transducer.py}.
 
+\IEEEtriggeratref{10}
 \bibliographystyle{IEEEtran}
-\bibliography{references_verified}
+\bibliography{references}
 
 \end{document}
