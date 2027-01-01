@@ -1,0 +1,450 @@
+\documentclass[journal,10pt,twocolumn]{IEEEtran}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{cite}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, decorations.pathreplacing}
+\usepackage{hyperref}
+\usepackage{orcidlink}
+\usepackage{fontawesome5}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\DeclareMathOperator{\tail}{tail}
+\DeclareMathOperator{\head}{head}
+\DeclareMathOperator{\gap}{gap}
+\DeclareMathOperator{\writemax}{write_{\max}}
+\DeclareMathOperator{\vsoliton}{v_{\text{soliton}}}
+\DeclareMathOperator{\oddcore}{odd}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue!70!black,
+    pdftitle={Autonomous Multi-Trajectory Syracuse Transducers},
+    pdfauthor={Lakshya Varshney}
+}
+
+\begin{document}
+
+\title{Autonomous Multi-Trajectory Syracuse Transducers: Collision-Free Tape Architectures, Drift Invariants, and Conditional Soliton Arrays}
+
+\author{\IEEEauthorblockN{Lakshya~Varshney\hspace{0.55em}\raisebox{-0.1ex}{\scalebox{1.18}{\orcidlink{0009-0004-7688-1091}}}\hspace{0.45em}\href{mailto:contact.lakshyavarshney@gmail.com}{\raisebox{0.05ex}{\scalebox{0.75}{\color{black!50}\faEnvelope}}}}\\%
+\IEEEauthorblockA{Department of Electronics and Telecommunication Engineering, COEP Technological University, Pune 411005, India}}
+
+\maketitle
+
+\begin{abstract}
+We formalize and audit an autonomous, cyclically pipelined 5-state Turing transducer $\mathcal{M}'$ over the four-symbol alphabet $\Gamma = \{@, \$, 0, 1\}$ that iteratively evaluates multi-trajectory Syracuse dynamics across a finite vector of positive integers $\mathbf{N} = \langle N_1, N_2, \dots, N_n \rangle$ on a single semi-infinite tape. In contrast to isolated scalar arithmetic Turing machines, pipelined multi-word evaluation introduces spatial coupling: transient bit-length expansion under Collatz ascent can drive carry writes across inter-word buffers and corrupt downstream operands. We establish the exact equivalence between one cyclic pass of $\mathcal{M}'$ and the single-pass affine operator $\widetilde{T}(n) = (3\,\oddcore(n)+1)/2$, prove structural unreachability of the undefined domain cells $(D, \$)$ and $(D, @)$ for all positive binary inputs, and derive sharp per-pass displacement bounds $\Delta\head(N,t) \in \{1,2\}$ and $\Delta\tail(N,t) = \nu_2(\widetilde{T}^t(N))+1$. For collision avoidance between adjacent words, we prove that instantaneous buffer spacing $\gap_t \ge 2$ is both necessary and sufficient for isolated non-interfering pass execution, establish an unconditional finite-horizon theorem ($\mathcal{D}_{\max}^{(H)}$), separate the finite-supremum ($\mathcal{D}_{\max} < \infty$) and infinite-supremum ($\mathcal{D}_{\max} = +\infty$) regimes for unrestricted execution, and prove that identical trajectories obey $\Delta\gap_t = -\Delta L_t$, collapsing the uniform $S=3$ counterexample $\mathbf{N} = \langle 27, 27 \rangle$ at Pass~6. Locally and unconditionally, we prove that the unique positive fixed point $N=2$ (kernel $\mathbf{s}=\texttt{01}_2$) forms a rigid travelling soliton with group velocity $v = 2$ cells per pass; globally, contingent explicitly on the Collatz convergence hypothesis $\mathcal{H}_{\mathrm{Collatz}}$, the supremum $\mathcal{D}_{\max}$ is proven finite and every vector relaxes to a phase-locked travelling soliton array. Operational semantics, carry-addition soundness, multi-word isolation, displacement bounds, and concrete counterexample traces are machine-checked in pure Lean~4 (\texttt{v4.14.0}) without \texttt{sorry} gaps or non-standard axioms.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Collatz conjecture, Syracuse operator, Turing transducers, bit-serial arithmetic, multi-word pipelining, spatial collision mechanics, 2-adic valuation, soliton dynamics, Lean 4 formalization.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{T}{he} Collatz conjecture posits that repeated iteration of the accelerated Syracuse map over odd positive integers,
+\begin{equation}
+T(m) = \frac{3m+1}{2^{\nu_2(3m+1)}}, \quad m \in 2\mathbb{N}+1,
+\label{eq:syracuse_def}
+\end{equation}
+eventually reaches $1$ for every odd $m \ge 1$, where $\nu_2(x) = \max\{k \in \mathbb{N} : 2^k \mid x\}$ denotes the 2-adic valuation \cite{lagarias1985,terras1976}. Because the stopping-time behavior of $T$ bridges number theory and computability, arithmetic Turing machines and cellular automata simulating $3x+1$ maps occupy an enduring position in small-machine complexity and decidability studies \cite{conway1972,margenstern2000,woods2009,baiocchi2001,michel2014}.
+
+Standard arithmetic Turing machines simulating Collatz orbits operate in a \emph{scalar} regime: one integer occupies the tape, expands unconstrained into blank memory, and either halts on the trivial cycle or runs indefinitely on an isolated word \cite{michel2014}. Extending compact autonomous transducers to evaluate an entire vector $\mathbf{N} = \langle N_1, \dots, N_n \rangle$ sequentially in cyclic passes along a single semi-infinite tape $\mathbb{N} = \{0, 1, 2, \dots\}$,
+\begin{equation}
+\mathcal{T}_0 = @ \, w(N_1) \, \$^{S_1} \, w(N_2) \, \$^{S_2} \dots w(N_n) \, \$^{S_n} \, @^\omega,
+\label{eq:tape_arch}
+\end{equation}
+introduces a geometric coupling mechanism absent from scalar machines: \emph{spatial drift collision}. During ascending phases ($m \equiv 3 \pmod 4$, where $\nu_2(3m+1) = 1$), binary words expand rightward faster than their leading zeros are consumed leftward. If the inter-word blank buffer between $N_i$ and $N_{i+1}$ shrinks below two cells, the terminal carry flush of $N_i$ overruns the least significant bit (LSB) of $N_{i+1}$ and corrupts both trajectories.
+
+This work presents an audited mathematical and machine-checked formulation of the 5-state, 4-symbol cyclic transducer $\mathcal{M}'$. Specifically, we separate what holds unconditionally from what depends on global hypotheses:
+\begin{enumerate}
+    \item \textbf{Unconditional machine semantics:} We prove that one forward-and-rewind pass of $\mathcal{M}'$ computes $\widetilde{T}(n) = (3\,\oddcore(n)+1)/2$ exactly for every $n \ge 1$, that the two undefined cells $(D,\$)$ and $(D,@)$ are never reached by valid positive operands, and that $\gap_t \ge 2$ suffices for single-pass non-interference between adjacent words.
+    \item \textbf{Rigorous separation of drift regimes:} We explicitly distinguish finite-horizon buffering $\mathcal{D}_{\max}^{(H)} < \infty$ (unconditional), bounded global supremum $\mathcal{D}_{\max} < \infty$ (conditional), and potential infinite supremum $\mathcal{D}_{\max} = +\infty$ (where no fixed finite buffer exists), avoiding any unjustified claim of universal fixed-buffer finiteness.
+    \item \textbf{Local vs.\ conditional soliton dynamics:} We prove unconditionally from the transition rules that $w(2) = \texttt{01}_2$ translates rigidly at $v=2$ cells/pass, and prove \emph{conditionally under $\mathcal{H}_{\mathrm{Collatz}}$} that $\mathcal{D}_{\max}$ is finite and the array freezes into a travelling soliton train.
+    \item \textbf{Honest Lean~4 correspondence:} All operational semantics (`step`/`steps`), arithmetic carry soundness, two-word isolation, drift regimes, conditional soliton convergence, and concrete trace counterexamples are verified in pure Lean~4 (\texttt{v4.14.0}) over standard axioms only.
+\end{enumerate}
+
+\section{Related Work}
+Small Turing machines and cellular automata simulating $3x+1$ dynamics have been studied extensively in computability theory. Conway \cite{conway1972} linked generalized Collatz-type piecewise affine maps to undecidability, while Margenstern \cite{margenstern2000} and Woods and Neary \cite{woods2009} surveyed state-symbol trade-offs near the frontier of small universal machines. Baiocchi and Margenstern \cite{baiocchi2001} analyzed cellular-automata formulations of $3x+1$ iterations in base-$3$ encodings. Most closely related in state-symbol footprint is Pascal Michel's systematic construction of small Collatz Turing machines \cite{michel2014}, which notably includes a $3$-state, $4$-symbol non-halting simulator in base-$3$ and a $5$-state, $4$-symbol machine that halts specifically on the trivial orbit.
+
+The present transducer $\mathcal{M}'$ also has $5$ states and $4$ symbols, but differs in representation, execution contract, and objective: rather than encoding a single scalar integer in base-$3$ with halting detection, $\mathcal{M}'$ uses LSB-first binary representation in $\{0,1\}$ combined with a dynamic buffer symbol $\$$ and boundary reflector $@$ to evaluate \emph{multiple independent trajectories} in cyclic sweeps without halting or state reset.
+
+With respect to reversibility, Bennett \cite{bennett1973}, Fredkin and Toffoli \cite{fredkin1982}, Morita et al.\ \cite{morita1989}, and Axelsen and Gl\"uck \cite{axelsen2016} established reversible Turing machine architectures using bijective transition tables and garbage-free history management. Machine $\mathcal{M}'$ itself is \emph{not} reversible—State~$A$ erases trailing zeros and the odd-core LSB to $\$$—but its spatial displacement wakes motivate an open architectural proposal for sequential left-to-right uncoupling discussed in Section~\ref{sec:discussion}. All formal proofs are verified in Lean~4 \cite{moura2021}.
+
+\section{Mathematical Preliminaries}
+Let $\mathbb{Z}_{\ge 1} = \{1, 2, 3, \dots\}$ denote the positive integers. Every $n \in \mathbb{Z}_{\ge 1}$ admits a unique 2-adic factorization
+\begin{equation}
+n = \oddcore(n) \cdot 2^{\nu_2(n)}, \qquad \oddcore(n) \in 2\mathbb{N}+1, \quad \nu_2(n) \in \mathbb{N}.
+\end{equation}
+\begin{definition}[Single-Pass Affine Transducer Map]
+For every $n \in \mathbb{Z}_{\ge 1}$, define $\widetilde{T} : \mathbb{Z}_{\ge 1} \to \mathbb{Z}_{\ge 2}$ by
+\begin{equation}
+\widetilde{T}(n) = \frac{3 \cdot \oddcore(n) + 1}{2}.
+\label{eq:affine_map}
+\end{equation}
+\end{definition}
+Because $\oddcore(n) \ge 1$ is odd, $3\,\oddcore(n) + 1 \ge 4$ is even, so $\widetilde{T}(n) \in \mathbb{Z}_{\ge 2}$ is well-defined and always strictly exceeds $\oddcore(n)$, while $\widetilde{T}(n) \le 2\,\oddcore(n)$. We connect $\widetilde{T}$ rigorously to the standard Syracuse map $T$ in \eqref{eq:syracuse_def}:
+
+\begin{lemma}[Commutation of $\widetilde{T}$ and Syracuse Odd Cores]
+\label{lem:syracuse_commute}
+For every $n \in \mathbb{Z}_{\ge 1}$ and $t \in \mathbb{N}$:
+\begin{align}
+\oddcore\!\big(\widetilde{T}^t(n)\big) &= T^t(\oddcore(n)), \label{eq:commute} \\
+\nu_2\!\big(\widetilde{T}(n)\big) &= \nu_2(3\,\oddcore(n)+1) - 1. \label{eq:commute_val}
+\end{align}
+Moreover, $n = 2$ is the unique fixed point of $\widetilde{T}$ on $\mathbb{Z}_{\ge 1}$: $\widetilde{T}(n) = n \iff n = 2$.
+\end{lemma}
+\begin{proof}
+Let $m = \oddcore(n)$ and $k = \nu_2(3m+1) \ge 1$. Then $\widetilde{T}(n) = (3m+1)/2 = T(m)\cdot 2^{k-1}$. Since $T(m)$ is odd, $\oddcore(\widetilde{T}(n)) = T(m)$ and $\nu_2(\widetilde{T}(n)) = k-1$. Induction on $t$ yields $\oddcore(\widetilde{T}^t(n)) = T^t(\oddcore(n))$, since $\widetilde{T}(x) = \widetilde{T}(\oddcore(x))$. For fixed points, $\widetilde{T}(n) = n$ gives $3m + 1 = 2n = m \cdot 2^{z+1}$ where $z = \nu_2(n)$, so $m(2^{z+1}-3) = 1$. In $\mathbb{Z}_{\ge 1}$, this forces $m = 1$ and $2^{z+1} - 3 = 1$, i.e., $z = 1$ and $n = 2$. Conversely, $\widetilde{T}(2) = (3\cdot 1 + 1)/2 = 2$.
+\end{proof}
+
+Notice that $\widetilde{T}$ is locally non-injective ($\widetilde{T}(1) = \widetilde{T}(2) = 2$) because scalar application of $\widetilde{T}$ discards $\nu_2(n)$ when collapsing $n$ to $\oddcore(n)$.
+
+For binary tape encoding, every $n \in \mathbb{Z}_{\ge 1}$ is encoded least-significant bit (LSB) first as $w(n) = b_0 b_1 \dots b_{L(n)-1} \in \{0,1\}^*$ with $n = \sum_{j=0}^{L(n)-1} b_j 2^j$ and MSB $b_{L(n)-1} = 1$, where $L(n) = \lfloor \log_2 n \rfloor + 1$ satisfies $2^{L(n)-1} \le n < 2^{L(n)}$. Under $n = m \cdot 2^z$, $w(n) = \texttt{0}^z w(m)$ and $L(n) = z + L(m)$.
+
+\section{Machine Architecture and Transition System}
+
+\subsection{Tape Model and Operational Cycle}
+Transducer $\mathcal{M}' = (Q, \Gamma, \delta)$ operates over states $Q = \{A, B, C, D, E\}$ and alphabet $\Gamma = \{@, \$, 0, 1\}$ on a semi-infinite tape indexed by $\mathbb{N}$:
+\begin{itemize}
+    \item Cells $0$ holds a permanent stationary left wall sentinel $@$.
+    \item Data bits $0, 1$ encode positive integers in LSB-first order.
+    \item Dynamic blank $\$$ separates consecutive words and carries transient MSB carry expansion.
+    \item Beyond a finite active prefix, all tape cells hold sentinel $@$ ($@^\omega$), serving as a dynamically expandable right absorbing horizon.
+\end{itemize}
+A configuration is a triple $c = (q, h, \tau) \in Q \times \mathbb{N} \times \Gamma^{\mathbb{N}}$ with deterministic single-step transition $c \vdash c'$ governed by $\delta(q, \tau(h)) = (w, d, q')$, updating $\tau(h) \leftarrow w$ and $h \leftarrow h + \mathrm{offset}(d)$ whenever defined (halting on $\bot$ or $h=0, d=L$). A \emph{computational pass} starts in configuration $(A, 1, \tau)$ immediately to the right of cell $0$, sweeps rightward across all buffered words until $(A, @)$ triggers leftward rewind in State~$E$, and terminates upon returning to $(A, 1, \tau')$ via $(E, @) = (@, R, A)$ at cell~$0$.
+
+\subsection{Transition Audit and Carry Invariant}
+Table~\ref{tab:transitions} specifies all $20$ entries of $\delta : Q \times \Gamma \rightharpoonup \Gamma \times \{L, R\} \times Q$, containing $18$ active transitions and two undefined entries $(D, \$)$ and $(D, @)$.
+
+\begin{table}[htbp]
+\caption{Complete Transition Audit Table $\delta(q, \sigma) = (\sigma', d, q')$ of $\mathcal{M}'$}
+\label{tab:transitions}
+\centering
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{c|cccc}
+\toprule
+$Q$ & $@$ & $\$$ & $0$ & $1$ \\
+\midrule
+$A$ & $(@, L, E)$ & $(\$, R, A)$ & $(\$, R, A)$ & $(\$, R, B)$ \\
+$B$ & $(0, R, C)$ & $(0, R, C)$ & $(0, R, C)$ & $(1, R, B)$ \\
+$C$ & $(1, R, A)$ & $(1, R, A)$ & $(1, R, D)$ & $(0, R, B)$ \\
+$D$ & $\bot$ & $\bot$ & $(0, R, D)$ & $(1, R, C)$ \\
+$E$ & $(@, R, A)$ & $(\$, L, E)$ & $(0, L, E)$ & $(1, L, E)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[xscale=0.88, yscale=0.76]
+\draw[thick, decoration={brace, raise=2pt}, decorate] (0.85, 4.5) -- (4.25, 4.5)
+    node[midway, above=3pt, font=\scriptsize] {$w(11) = 1101_2 \ (\text{LSB}\to\text{MSB})$};
+\draw[thick, decoration={brace, raise=2pt}, decorate] (4.25, 4.5) -- (6.80, 4.5)
+    node[midway, above=3pt, font=\scriptsize] {Buffer $\$^3$};
+
+\foreach \x in {0,...,8} {
+    \node[above, font=\scriptsize, text=gray!70!black] at (\x*0.85+0.425, 3.8) {\x};
+}
+
+\draw[thick, fill=red!15] (0, 3.1) rectangle ++(0.85, 0.7) node[midway] {\small $@$};
+\draw[thick, fill=blue!15] (0.85, 3.1) rectangle ++(3.4, 0.7);
+\foreach \i/\b in {0/1, 1/1, 2/0, 3/1} {
+    \draw (0.85+\i*0.85, 3.1) -- (0.85+\i*0.85, 3.8);
+    \node at (0.85+\i*0.85+0.425, 3.45) {\small \b};
+}
+\draw[thick, fill=gray!15] (4.25, 3.1) rectangle ++(2.55, 0.7);
+\foreach \i in {0,1,2} {
+    \draw (4.25+\i*0.85, 3.1) -- (4.25+\i*0.85, 3.8);
+    \node at (4.25+\i*0.85+0.425, 3.45) {\small $\$$};
+}
+\draw[thick, fill=red!15] (6.80, 3.1) rectangle ++(0.85, 0.7) node[midway] {\small $@$};
+\node[left, font=\small] at (-0.15, 3.45) {Pass $0$:};
+
+\draw[-{Stealth[length=4pt]}, thick, red!80!black] (1.275, 3.0) -- (1.275, 1.9)
+    node[midway, left=3pt, font=\tiny, text=red!80!black, align=right] {$\Delta\tail = 1$\\(cell 1 $\to \$$)};
+
+\draw[-{Stealth[length=4pt]}, thick, blue!80!black] (3.825, 3.0) -- (5.525, 1.9);
+\node[font=\tiny, text=blue!80!black, align=left, anchor=south west] at (4.7, 2.3) {$\Delta\head = 2$\\(carry flush)};
+
+\draw[thick, fill=red!15] (0, 1.1) rectangle ++(0.85, 0.7) node[midway] {\small $@$};
+\draw[thick, fill=gray!30] (0.85, 1.1) rectangle ++(0.85, 0.7) node[midway] {\small $\$$};
+\draw[thick, fill=green!18] (1.70, 1.1) rectangle ++(4.25, 0.7);
+\foreach \i/\b in {0/1, 1/0, 2/0, 3/0, 4/1} {
+    \draw (1.70+\i*0.85, 1.1) -- (1.70+\i*0.85, 1.8);
+    \node at (1.70+\i*0.85+0.425, 1.45) {\small \b};
+}
+\draw[thick, fill=gray!15] (5.95, 1.1) rectangle ++(0.85, 0.7) node[midway] {\small $\$$};
+\draw[thick, fill=red!15] (6.80, 1.1) rectangle ++(0.85, 0.7) node[midway] {\small $@$};
+\node[left, font=\small] at (-0.15, 1.45) {Pass $1$:};
+
+\draw[thick, decoration={brace, mirror, raise=3pt}, decorate] (1.70, 1.0) -- (5.95, 1.0)
+    node[midway, below=4pt, font=\scriptsize] {$w(17) = 10001_2 \quad (\widetilde{T}(11) = 17)$};
+\end{tikzpicture}
+\caption{Single-word execution of $\mathcal{M}'$ on $N = 11$ ($1101_2 \to 10001_2 = 17$). Left wall $@$ remains fixed at cell~$0$. State~$A$ erases the odd-core LSB at cell~$1$ ($\Delta\tail = 1$), while carry states $\{B, C, D\}$ flush rightward into buffer $\$$, advancing $\head$ by $\Delta\head = 2$.}
+\label{fig:tape_trace}
+\end{figure}
+
+For any positive integer $n = m \cdot 2^z$ with odd core $m = 2x + 1$, State~$A$ traverses $z$ trailing zeros (writing $\$$), consumes the odd-core LSB~$1$ (writing $\$$), and enters State~$B$. Writing $m = 2x+1$ yields $\widetilde{T}(n) = 3x + 2$. Inside States $\{B, C, D\}$, each state encodes an exact carry invariant $c(B)=2$, $c(C)=1$, $c(D)=0$ such that every single-bit transition $(q, b) \mapsto (w, R, q')$ satisfies
+\begin{equation}
+w + 2 c(q') = 3b + c(q), \qquad b, w \in \{0, 1\}.
+\label{eq:carry_inv}
+\end{equation}
+
+\begin{theorem}[Unreachability of $\bot$ and Exact Single-Word Soundness]
+\label{thm:word_sound}
+Let $n \in \mathbb{Z}_{\ge 1}$ be encoded as $w(n)$ at cell $\tail$ followed by two blank cells $\$^2$. Executing $L(n)+2$ steps of $\mathcal{M}'$ from $(A, \tail, \tau)$ never encounters undefined transitions $(D, \$)$ or $(D, @)$, overwrites exactly $\nu_2(n)+1$ cells with $\$$, writes $w(\widetilde{T}(n))$ beginning at cell $\tail + \nu_2(n) + 1$, exits in State~$A$ at cell $\tail + L(n) + 2$, and leaves all cells outside $[\tail, \tail + L(n) + 2)$ unchanged.
+\end{theorem}
+\begin{proof}
+State~$A$ erases the $\nu_2(n)$ leading zeros of $w(n) = \texttt{0}^{\nu_2(n)}\texttt{1}\,w(x)$ and enters $B$ ($c=2$) at $w(x)$. By induction on $w(x)$ using \eqref{eq:carry_inv}, if $x=0$ then $q' = B$ directly; if $x \ge 1$ then $w(x)$ terminates in MSB $1$, and inspection of Table~\ref{tab:transitions} confirms that reading $1$ in any state $\{B, C, D\}$ exits solely to $B$ or $C$, never $D$. Thus $(D, \$)$ and $(D, @)$ are structurally unreachable. Across $\$^2$, $B$ flushes $(0, R, C) \to (1, R, A)$ outputting numeric carry $2$ over two cells, while $C$ flushes $(1, R, A)$ outputting carry $1$ over one cell and traverses the second $\$$ unchanged in State~$A$. Summing \eqref{eq:carry_inv} over all bits of $x$ gives total written binary value $3x + 2 = \widetilde{T}(n)$, whose MSB is $1$. On the final word prior to $@^\omega$, transitions $(B, @)$ and $(C, @)$ behave identically to $(B, \$)$ and $(C, \$)$, after which $(A, @) = (@, L, E)$ triggers non-destructive rewind to cell~$0$ and reflection $(E, @) = (@, R, A)$ back to cell~$1$.
+\end{proof}
+
+\section{Spatial Displacement and Collision-Safety Regimes}
+
+\subsection{Head and Tail Displacement Bounds}
+For word $N_i$ at the start of pass $t \ge 0$, let $n_{i,t} = \widetilde{T}^t(N_i)$, $m_{i,t} = \oddcore(n_{i,t})$, $z_{i,t} = \nu_2(n_{i,t})$, and $k_{i,t} = \nu_2(3m_{i,t}+1) \ge 1$. Denote the leftmost and rightmost coordinates of $w(n_{i,t})$ by $\tail(N_i, t)$ and $\head(N_i, t) = \tail(N_i, t) + L(n_{i,t}) - 1$.
+
+\begin{lemma}[Exact Displacement Bounds]
+\label{lem:disp_bounds}
+Whenever words remain isolated up to pass $t \ge 0$:
+\begin{align}
+\Delta\tail(N_i, t) &= \tail(N_i, t+1) - \tail(N_i, t) = z_{i,t} + 1 \ge 1, \label{eq:tail_disp} \\
+\Delta\head(N_i, t) &= \head(N_i, t+1) - \head(N_i, t) \nonumber \\
+&= 1 + L(\widetilde{T}(m_{i,t})) - L(m_{i,t}) \in \{1, 2\}. \label{eq:head_disp}
+\end{align}
+In particular, if $N_i \in 2\mathbb{N}+1$, then $\Delta\tail(N_i, 0) = 1$, and for all $t \ge 1$, $\Delta\tail(N_i, t) = k_{i,t-1} = \max\{1, k_{i,t-1}\}$ by Lemma~\ref{lem:syracuse_commute}.
+\end{lemma}
+\begin{proof}
+By Theorem~\ref{thm:word_sound}, $\tail(N_i, t+1) = \tail(N_i, t) + z_{i,t} + 1$, giving \eqref{eq:tail_disp}. Since $L(n_{i,t}) = z_{i,t} + L(m_{i,t})$, we have $\head(N_i, t) = \tail(N_i, t) + z_{i,t} + L(m_{i,t}) - 1$, whereas $\head(N_i, t+1) = \tail(N_i, t) + z_{i,t} + L(\widetilde{T}(m_{i,t}))$. Subtracting cancels $z_{i,t}$ identically and gives $\Delta\head(N_i, t) = 1 + L(\widetilde{T}(m_{i,t})) - L(m_{i,t})$. Finally, $m_{i,t} < \widetilde{T}(m_{i,t}) \le 2m_{i,t}$ forces $L(m_{i,t}) \le L(\widetilde{T}(m_{i,t})) \le L(m_{i,t}) + 1$, confining $\Delta\head(N_i, t)$ to $\{1, 2\}$.
+\end{proof}
+
+\subsection{Inter-Word Gap Dynamics and Necessary Separation Threshold}
+For adjacent words $N_i, N_{i+1}$ with instantaneous blank buffer $\gap_t(N_i, N_{i+1}) = \tail(N_{i+1}, t) - \head(N_i, t) - 1$, subtracting consecutive coordinates gives the spatial recurrence (Fig.~\ref{fig:drift_mechanics}):
+\begin{equation}
+\gap_{t+1} - \gap_t = \Delta\tail(N_{i+1}, t) - \Delta\head(N_i, t).
+\label{eq:gap_evolution}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.80cm, y=0.60cm]
+\node[anchor=south west, font=\bfseries\footnotesize] at (0, 4.15) {Pass $t$:};
+\node[above=2pt, font=\tiny, text=gray!75!black] at (2.5, 4.0) {LSB $\longrightarrow$ MSB};
+\node[above=2pt, font=\tiny, text=gray!75!black] at (6.7, 4.0) {LSB $\longrightarrow$ MSB};
+
+\draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, semithick] (3.8, 4.55) -- (5.4, 4.55)
+    node[midway, above=1pt, font=\scriptsize] {$\gap_t \ge 2$};
+\draw[dashed, gray!60] (3.8, 4.0) -- (3.8, 4.75);
+\draw[dashed, gray!60] (5.4, 4.0) -- (5.4, 4.75);
+
+\draw[dashed, fill=gray!8] (0, 3.3) rectangle (1.2, 4.0);
+\node at (0.6, 3.65) {\small $\cdots\ \$$};
+\draw[thick, fill=blue!12] (1.2, 3.3) rectangle (3.8, 4.0);
+\node at (2.5, 3.65) {\small $w(N_{i})$};
+\draw[thick, fill=gray!18] (3.8, 3.3) rectangle (5.4, 4.0);
+\node at (4.6, 3.65) {\small $\$^{\gap_t}$};
+\draw[thick, fill=green!12] (5.4, 3.3) rectangle (8.0, 4.0);
+\node at (6.7, 3.65) {\small $w(N_{i+1})$};
+\draw[dashed, fill=gray!8] (8.0, 3.3) rectangle (9.4, 4.0);
+\node at (8.7, 3.65) {\small $\$ \ \cdots$};
+
+\draw[dashed, red!70!black] (3.8, 3.3) -- (3.8, 2.45);
+\draw[-{Stealth[length=4pt]}, thick, red!80!black] (3.8, 2.45) -- (4.8, 2.45)
+    node[midway, above=1.5pt, font=\scriptsize, text=red!80!black, fill=white, inner sep=1pt] {$\Delta\head \in \{1, 2\}$};
+\draw[dashed, red!70!black] (4.8, 2.45) -- (4.8, 1.3);
+
+\draw[dashed, blue!70!black] (5.4, 3.3) -- (5.4, 1.85);
+\draw[-{Stealth[length=4pt]}, thick, blue!80!black] (5.4, 1.85) -- (6.5, 1.85)
+    node[midway, above=1.5pt, font=\scriptsize, text=blue!80!black, fill=white, inner sep=1pt] {$\Delta\tail \ge 1$};
+\draw[dashed, blue!70!black] (6.5, 1.85) -- (6.5, 1.3);
+
+\node[anchor=south west, font=\bfseries\footnotesize] at (0, 1.45) {Pass $t+1$:};
+\draw[dashed, fill=gray!8] (0, 0.6) rectangle (1.8, 1.3);
+\node at (0.9, 0.95) {\small $\cdots\ \$$};
+\draw[thick, fill=blue!12] (1.8, 0.6) rectangle (4.8, 1.3);
+\node at (3.3, 0.95) {\small $w(N'_{i})$};
+\draw[thick, fill=gray!18] (4.8, 0.6) rectangle (6.5, 1.3);
+\node at (5.65, 0.95) {\small $\$^{\gap_{t+1}}$};
+\draw[thick, fill=green!12] (6.5, 0.6) rectangle (8.2, 1.3);
+\node at (7.35, 0.95) {\small $w(N'_{i+1})$};
+\draw[dashed, fill=gray!8] (8.2, 0.6) rectangle (9.4, 1.3);
+\node at (8.8, 0.95) {\small $\$ \ \cdots$};
+
+\draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, semithick] (4.8, 0.10) -- (6.5, 0.10);
+\node[below=2pt, font=\scriptsize] at (5.65, 0.10) {$\gap_{t+1} = \gap_t + \Delta\tail - \Delta\head$};
+\draw[dashed, gray!60] (4.8, 0.6) -- (4.8, -0.10);
+\draw[dashed, gray!60] (6.5, 0.6) -- (6.5, -0.10);
+\end{tikzpicture}
+\caption{Inter-word displacement recurrence. Modifying writes of $N_i$ remain bounded by $\head(N_i, t)+2$; maintaining $\gap_t \ge 2$ prevents carry overrun into $\tail(N_{i+1}, t)$.}
+\label{fig:drift_mechanics}
+\end{figure}
+
+\begin{lemma}[Necessity and Sufficiency of $\gap_t \ge 2$]
+\label{lem:gap_two}
+Between adjacent interior words $N_i$ and $N_{i+1}$ on pass $t$, modifying writes of $N_i$ satisfy $\writemax(N_i, t) \le \head(N_i, t) + 2$, whereas $\tail(N_{i+1}, t) = \head(N_i, t) + 1 + \gap_t$. Therefore $\writemax(N_i, t) < \tail(N_{i+1}, t)$ holds if and only if $\gap_t \ge 2$. Conversely, if $\gap_t = 1$ and $N_i$ terminates its binary scan in State~$B$, carry flushing overwrites cell $\tail(N_{i+1}, t)$ in State~$C$, inducing collision.
+\end{lemma}
+\begin{proof}
+Immediate from Theorem~\ref{thm:word_sound} and Table~\ref{tab:transitions}: if $\gap_t \ge 2$, both flush writes occur within $\{\head_i + 1, \head_i + 2\} < \tail_{i+1}$, and State~$A$ walks safely across remaining blanks to $\tail_{i+1}$. If $\gap_t = 1$, cell $\head_i + 1$ holds $\$$ and cell $\head_i + 2 = \tail_{i+1}$ holds a bit of $N_{i+1}$; terminating $N_i$ in State~$B$ executes $(B, \$) \to (0, R, C)$, landing on $\tail_{i+1}$ in carry State~$C$ rather than $A$.
+\end{proof}
+
+\begin{proposition}[Initial Buffer Compression Under Ascent]
+On pass $t = 0$ for odd $N_i, N_{i+1}$ with $\Delta\head(N_i, 0) = 2$ and $\Delta\tail(N_{i+1}, 0) = 1$, the buffer compresses by $\Delta\gap_0 = -1$. Hence $S_i \ge 3$ is required merely to preserve $\gap_1 \ge 2$ after a single pass.
+\end{proposition}
+
+\subsection{Regime I Collision-Safety Analysis Across Five Cases}
+Unrolling \eqref{eq:gap_evolution} over $t \ge 0$ yields $\gap_t(N_i, N_{i+1}) = S_i - \Delta_i(t)$, where the cumulative relative drift $\Delta_i : \mathbb{N} \to \mathbb{Z}$ is defined with empty sum $\Delta_i(0) = 0$ by
+\begin{equation}
+\Delta_i(t) := \sum_{\tau=0}^{t-1} \Big( \Delta\head(N_i, \tau) - \Delta\tail(N_{i+1}, \tau) \Big).
+\label{eq:cum_drift}
+\end{equation}
+Because $\Delta_i(0) = 0$, both the finite-horizon maximum
+\begin{equation}
+\mathcal{D}_{\max}^{(H)}(N_i, N_{i+1}) := \max_{0 \le t \le H} \Delta_i(t) \in \mathbb{N}
+\end{equation}
+and the unrestricted supremum
+\begin{equation}
+\mathcal{D}_{\max}(N_i, N_{i+1}) := \sup_{t \ge 0} \Delta_i(t) \in \mathbb{N} \cup \{+\infty\}
+\end{equation}
+are guaranteed nonnegative. Crucially, the unrestricted supremum $\mathcal{D}_{\max}(N_i, N_{i+1})$ is \emph{not} assumed finite without proof.
+
+\begin{theorem}[Multi-Trajectory Collision Safety by Regime]
+\label{thm:regimes}
+Let $\mathcal{T}_0$ have initial buffers $S_1, \dots, S_{n-1}$ between $\mathbf{N} = \langle N_1, \dots, N_n \rangle \in \mathbb{Z}_{\ge 1}^n$.
+\begin{enumerate}
+    \item \textbf{Case 1 (Finite Supremum):} If $\mathcal{D}_{\max}(N_i, N_{i+1}) < +\infty$ for all $1 \le i < n$ and $S_i \ge \mathcal{D}_{\max}(N_i, N_{i+1}) + 2$, then $\gap_t(N_i, N_{i+1}) \ge 2$ for all $t \ge 0$ and all words evolve with exact scalar equivalence.
+    \item \textbf{Case 2 (Infinite Supremum Obstruction):} If $\mathcal{D}_{\max}(N_i, N_{i+1}) = +\infty$ for some $i$, then for every fixed finite buffer $S_i \in \mathbb{N}$ there exists $t \in \mathbb{N}$ with $\gap_t < 2$; no fixed finite initial allocation prevents collision universally across all passes.
+    \item \textbf{Case 3 (Unconditional Finite Horizon $H$):} For every $H \in \mathbb{N}$, $\mathcal{D}_{\max}^{(H)}(N_i, N_{i+1}) \in \mathbb{N}$ is unconditionally finite, and $S_i \ge \mathcal{D}_{\max}^{(H)}(N_i, N_{i+1}) + 2$ guarantees collision-free execution for all passes $0 \le t \le H$.
+    \item \textbf{Case 4 (Bounded Domain):} Over any finite subset $\mathcal{B} \subset \mathbb{Z}_{\ge 1}$ and finite horizon $H$, taking $S_{\text{unif}} = 2 + \max_{a, b \in \mathcal{B}} \mathcal{D}_{\max}^{(H)}(a, b)$ yields a single uniform finite-horizon buffer.
+    \item \textbf{Case 5 (Dynamic Allocation Distinction):} Dynamically inserting $\$$ buffers online avoids fixed-horizon overflow without bounded $S_i$, but alters the 5-state autonomous fixed-tape model $\mathcal{M}'$ and is therefore distinct from static Regime~I sizing.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For all $t$, $\gap_t = S_i - \Delta_i(t)$ by induction from \eqref{eq:gap_evolution} whenever prior passes remain non-colliding. Under Case~1, $\Delta_i(t) \le \mathcal{D}_{\max} < \infty$ implies $\gap_t \ge 2$ for all $t \ge 0$, and pairwise $\gap_t \ge 2$ composition yields global word isolation by Theorem~\ref{thm:word_sound} and Lemma~\ref{lem:gap_two}. Under Case~2, $\sup_{t \ge 0} \Delta_i(t) = +\infty$ yields $\Delta_i(t) > S_i - 2$ for some minimal $t$, violating Lemma~\ref{lem:gap_two}. Case~3 follows identically on $[0, H]$ since the finite set $\{\Delta_i(t) : 0 \le t \le H\}$ always attains its maximum in $\mathbb{N}$. Case~4 takes a finite maximum over $\mathcal{B}^2$.
+\end{proof}
+
+\subsection{Failure Boundary of Uniform \texorpdfstring{$O(1)$}{O(1)} Spacing}
+\begin{proposition}[Identical-Trajectory Word-Length Invariant]
+\label{prop:identical_compression}
+When $N_i = N_{i+1} = N \ge 1$ remain isolated up to pass $t$, synchronous evaluation satisfies
+\begin{align}
+\Delta_i(t) &= L(\widetilde{T}^t(N)) - L(N), \label{eq:identical_drift} \\
+\gap_t &= S_i - \big(L(\widetilde{T}^t(N)) - L(N)\big). \label{eq:identical_gap_invariant}
+\end{align}
+\end{proposition}
+\begin{proof}
+Summing $\Delta\head(N, \tau) - \Delta\tail(N, \tau)$ using \eqref{eq:tail_disp}--\eqref{eq:head_disp} and $L(n_{\tau}) = z_{\tau} + L(m_{\tau})$ gives $\Delta\head(N, \tau) - \Delta\tail(N, \tau) = (1 + L(\widetilde{T}(m_{\tau})) - L(m_{\tau})) - (z_{\tau} + 1) = L(n_{\tau+1}) - L(n_{\tau})$, which telescopes across $\tau = 0, \dots, t-1$.
+\end{proof}
+Consequently, any identical pair whose trajectory undergoes net bit growth $L(\widetilde{T}^t(N)) - L(N) \ge S - 1$ necessarily collapses uniform spacing $S$.
+
+\section{Stationary Kernel and Conditional Soliton Arrays}
+
+We rigorously separate the local machine theorem for $\mathbf{s} = w(2) = \texttt{01}_2$ from global Collatz convergence.
+
+\begin{theorem}[Unconditional Soliton Translation]
+\label{thm:soliton_local}
+For every left blank offset $d \in \mathbb{N}$, the tape configuration $\mathcal{C}(d) = (A, 1, @\,\$^d\,\texttt{01}\,@^\omega)$ executes one full cyclic pass in exactly $2d + 10$ deterministic steps, returning to $(A, 1, @\,\$^{d+2}\,\texttt{01}\,@^\omega)$. Thus, once settled into $\texttt{01}$, each word translates rigidly rightward at group velocity $v_{\mathrm{soliton}} = 2$ cells/pass, and adjacent settled words preserve constant spacing ($\Delta\gap_t = 2 - 2 = 0$).
+\end{theorem}
+\begin{proof}
+From $(A, 1)$, State~$A$ traverses $\$^d$ ($d$ steps), consumes $\texttt{01}$ via $(A, 0)\to(\$, R, A)$ and $(A, 1)\to(\$, R, B)$ ($2$ steps), and flushes carry $2$ across $@^2$ via $(B, @)\to(0, R, C)$ and $(C, @)\to(1, R, A)$ ($2$ steps), producing $@\,\$^{d+2}\,\texttt{01}\,@^\omega$ with head at $d+5$. Then $(A, @) = (@, L, E)$ reflects leftward ($1$ step) and State~$E$ rewinds $d+4$ cells to cell~$0$, bouncing via $(E, @) = (@, R, A)$ to $(A, 1)$ ($d+5$ steps), totaling $2d + 10$ steps. The same arithmetic shows $\Delta\tail(2) = \nu_2(2)+1 = 2$ and $\Delta\head(2) = 1 + L(2) - L(1) = 2$.
+\end{proof}
+
+\begin{definition}[Collatz Convergence Hypothesis $\mathcal{H}_{\mathrm{Collatz}}$]
+We denote by $\mathcal{H}_{\mathrm{Collatz}}$ the unproven statement:
+\[
+\forall n \in \mathbb{Z}_{\ge 1},\ \exists t_0 \in \mathbb{N} \text{ such that } \widetilde{T}^{t_0}(n) = 2.
+\]
+By Lemma~\ref{lem:syracuse_commute}, $\mathcal{H}_{\mathrm{Collatz}}$ is logically equivalent to the classical statement that $T^k(m) = 1$ for every odd $m \ge 1$.
+\end{definition}
+
+\begin{theorem}[Conditional Finite Drift and Soliton Array Formation]
+\label{thm:soliton_cond}
+Assume $\mathcal{H}_{\mathrm{Collatz}}$ holds. Then for every vector $\mathbf{N} = \langle N_1, \dots, N_n \rangle \in \mathbb{Z}_{\ge 1}^n$:
+\begin{enumerate}
+    \item Every pairwise drift supremum $\mathcal{D}_{\max}(N_i, N_{i+1}) = \mathcal{D}_{\max}^{(t^*)}(N_i, N_{i+1}) < +\infty$ is finite, where $t^* = \max_i \min\{t : \widetilde{T}^t(N_i) = 2\}$.
+    \item Selecting $S_i \ge \mathcal{D}_{\max}(N_i, N_{i+1}) + 2$ guarantees collision-free operation for all $t \ge 0$ (Regime~I Case~1).
+    \item For all passes $t \ge t^*$, every word settles to $\mathbf{s} = \texttt{01}_2$ translating at $v = 2$ cells/pass with permanently frozen inter-soliton gaps $d_i \ge 2$:
+    \begin{equation}
+    \mathcal{T}_t = @ \, \$^{d_0(t)} \, \mathbf{s} \, \$^{d_1} \, \mathbf{s} \dots \$^{d_{n-1}} \, \mathbf{s} \, @^\omega.
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Under $\mathcal{H}_{\mathrm{Collatz}}$, each word reaches $2$ by pass $t^*$, and by Lemma~\ref{lem:syracuse_commute} remains at $2$ for all $t \ge t^*$. By Theorem~\ref{thm:soliton_local}, $\Delta\head(N_i, t) - \Delta\tail(N_{i+1}, t) = 2 - 2 = 0$ for all $t \ge t^*$, so $\Delta_i(t) = \Delta_i(t^*)$ is constant thereafter. Hence $\sup_{t \ge 0} \Delta_i(t) = \mathcal{D}_{\max}^{(t^*)}(N_i, N_{i+1}) < \infty$, enabling Theorem~\ref{thm:regimes} Case~1 and freezing all gaps $d_i = \gap_{t^*}(N_i, N_{i+1}) \ge 2$.
+\end{proof}
+In general, the frozen spacings $d_i$ depend on initial words and stopping times, rendering the asymptotic crystal spatially aperiodic.
+
+\section{Empirical Simulation Benchmarks}
+Discrete-event simulation using \texttt{verify\_cyclic\_transducer.py} independently corroborates our theorems and corrects two earlier numerical misstatements in unverified drafts:
+\begin{enumerate}
+    \item \textbf{Minimal Collapse Boundary ($\mathbf{N} = \langle 7, 1 \rangle, S = 2$):} At Pass~1 ($7 \mapsto 11, 1 \mapsto 2$), the buffer shrinks from $2$ to $\gap_1 = 1$, producing $\texttt{@\$1101\$01@}$. On Pass~2, at step~23 $(B, \$) = (0, R, C)$ exhausts the sole remaining blank; at step~24 the head enters cell~$7$ (LSB~\texttt{0} of $w(2)$) in carry State~$C$, executing $(C, 0)\to(1, R, D)$, $(D, 1)\to(1, R, C)$, and $(C, @)\to(1, R, A)$, fusing both words into $\texttt{1000111}_2$ ($\texttt{@\$\$1000111@}$). With $S = 3$, $\gap_t \ge 2$ holds throughout ($3 \to 2 \to 2 \dots$).
+    \item \textbf{Uniform $O(1)$ Counterexample ($\mathbf{N} = \langle 27, 27 \rangle, S = 3$):} The orbit under $\widetilde{T}$ begins $\langle 27, 41, 62, 47, 71, 107, 161 \rangle$ with binary lengths $L \in \{5, 6, 6, 6, 7, 7, 8\}$. By Proposition~\ref{prop:identical_compression}, $\gap_t$ drops strictly with each bit increase ($3 \to 2 \to 2 \to 2 \to 1 \to 1 \to 0$), collapsing into fused tape $\texttt{@\$\$\$\$\$\$\$1000010010000101@}$ at Pass~6.
+    \item \textbf{Regime~I Verification ($\mathbf{N} = \langle 27, 27 \rangle, S = 15$):} Across its full $42$-pass convergence to $2$, $27$ reaches maximum length $L = 13$ at Pass~33 ($n_{33} = 4616$), yielding $\mathcal{D}_{\max}(27, 27) = 13 - 5 = 8$ and minimum safe initial spacing $S_{\min} = 8 + 2 = 10$. Thus $S = 15 \ge 10$ maintains $\min_{t \ge 0} \gap_t = 15 - 8 = 7 \ge 2$ across all ascents and settles permanently at $\gap_{42} = 15 - (2 - 5) = 18$.
+\end{enumerate}
+
+\section{Machine-Checked Lean~4 Formalization}
+\label{sec:lean_verification}
+The operational semantics, binary encoding invariants, arithmetic carry correctness, multi-word isolation, drift regimes, conditional soliton convergence, and concrete trace counterexamples are verified in \texttt{lean/CyclicTransducer.lean} using pure Lean~4 (\texttt{v4.14.0}) with zero external libraries, zero \texttt{sorry} gaps, zero \texttt{native\_decide} trust assumptions, and only Lean's standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Table~\ref{tab:lean_map} lists the audited correspondence between manuscript claims and Lean declarations.
+
+\begin{table*}[htbp]
+\caption{Traceability of Manuscript Claims to Lean~4 Declarations (\texttt{CyclicTransducer.lean}, Namespace \texttt{Syracuse})}
+\label{tab:lean_map}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
+\toprule
+\textbf{Manuscript Claim} & \textbf{Lean~4 Declaration} & \textbf{Axiom Dependencies} \\
+\midrule
+18/20 active rules (Table~\ref{tab:transitions}) & \texttt{active\_\allowbreak transitions\_\allowbreak eq\_\allowbreak eighteen} & None \\
+Deterministic \texttt{step} / \texttt{steps} & \texttt{step\_deterministic}, \texttt{steps\_deterministic} & None \\
+Lemma~\ref{lem:syracuse_commute} ($T$--$\widetilde{T}$, unique fixed point) & \texttt{syracuseTilde\_\allowbreak iter\_\allowbreak oddCore}, \texttt{syracuseTilde\_\allowbreak fixed\_\allowbreak iff} & \texttt{propext}, \texttt{Quot.sound} \\
+Theorem~\ref{thm:word_sound} (pass soundness \& $\bot$ unreachability) & \texttt{word\_\allowbreak pass\_\allowbreak sound\_\allowbreak blank}, \texttt{runListRight\_\allowbreak posBits\_\allowbreak add} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} \\
+Pairwise multi-word isolation ($\gap \ge 2$) & \texttt{two\_\allowbreak words\_\allowbreak pass\_\allowbreak isolated} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} \\
+Lemma~\ref{lem:disp_bounds} ($\Delta\head \in \{1,2\}$) & \texttt{headStep\_bounds}, \texttt{tailStep\_pos} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} \\
+Lemma~\ref{lem:gap_two} ($\gap=1$ failure vs.\ $\gap \ge 2$) & \texttt{gap\_one\_collides}, \texttt{write\_\allowbreak separation\_\allowbreak sound} & \texttt{propext}, \texttt{Quot.sound} \\
+Theorem~\ref{thm:regimes} (Cases 1 \& 3) & \texttt{regime\_I\_\allowbreak finite\_\allowbreak horizon}, \texttt{regime\_I\_\allowbreak conditional\_\allowbreak infinite} & \texttt{propext}, \texttt{Quot.sound} \\
+Theorem~\ref{thm:regimes} (Case 2 infinite supremum) & \texttt{infinite\_\allowbreak supremum\_\allowbreak obstruction} & \texttt{propext}, \texttt{Quot.sound} \\
+Proposition~\ref{prop:identical_compression} ($\Delta\gap_t = -\Delta L_t$) & \texttt{identical\_\allowbreak words\_\allowbreak gap\_\allowbreak invariant} & \texttt{propext}, \texttt{Quot.sound} \\
+Theorem~\ref{thm:soliton_local} ($v=2$ over \texttt{steps}) & \texttt{soliton\_\allowbreak pass\_\allowbreak exact} & \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} \\
+Theorem~\ref{thm:soliton_cond} (conditional on $\mathcal{H}_{\mathrm{Collatz}}$) & \texttt{collatz\_\allowbreak implies\_\allowbreak soliton\_\allowbreak array}, \texttt{collatz\_\allowbreak hyp\_\allowbreak equiv} & \texttt{propext}, \texttt{Quot.sound} \\
+Preimage inverse algebra & \texttt{reverse\_\allowbreak exactness} & \texttt{propext}, \texttt{Quot.sound} \\
+Benchmarks C1.1, C1.3, Pass-45 peak & \texttt{bench\_7\_1\_\allowbreak S2\_\allowbreak pass2\_\allowbreak fusion}, \texttt{bench\_27\_27\_\allowbreak S3\_\allowbreak pass6\_\allowbreak fusion}, \texttt{bench\_27\_27\_\allowbreak peak\_45} & None \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Discussion, Limitations, and Open Problems}
+\label{sec:discussion}
+Although $\mathcal{M}'$ faithfully computes $\widetilde{T}(n)$ across isolated trajectories, three architectural boundaries merit attention:
+\begin{enumerate}
+    \item \textbf{Computability of Static Buffers:} In general, $\mathcal{D}_{\max}(N_i, N_{i+1})$ is not known a priori without evaluating the trajectory up to stabilization (which is open globally unless $\mathcal{H}_{\mathrm{Collatz}}$ holds). Static Regime~I therefore acts as a structural safety certificate rather than an oracle-free sizing rule.
+    \item \textbf{Reversible Uncoupling Proposal ($\mathcal{M}'_{\mathrm{rev}}$):} Because $\widetilde{T}(1) = \widetilde{T}(2) = 2$, scalar $\widetilde{T}$ is non-injective; however, the augmented map $\Phi(n) = (\widetilde{T}(n), \nu_2(n))$ or odd-core map $n \mapsto (m, k)$ with $3n+1 = m \cdot 2^k$ is bijective on admissible pairs ($n = (m \cdot 2^k - 1)/3$, certified by \texttt{reverse\_exactness}). On tape, $\Delta\tail(N_1, t)$ is recorded directly from cell~$0$ against stationary $@$, whereas interior buffers record only relative differences $\Delta\tail(N_i) - \Delta\head(N_{i-1})$. Designing a concrete companion reversible transducer $\mathcal{M}'_{\mathrm{rev}}$ \cite{bennett1973,morita1989,axelsen2016} that uncouples $N_1, N_2, \dots$ sequentially left-to-right without auxiliary history stacks remains an open construction.
+    \item \textbf{State Minimality \& CA Embedding:} Proving whether any 4-state transducer over $\Gamma = \{@, \$, 0, 1\}$ can achieve autonomous cyclic multi-word Syracuse evaluation without deadlock, and embedding $\mathcal{M}'$ drift wakes into conservative partitioned cellular automata \cite{wolfram2002}, remain open problems.
+\end{enumerate}
+
+\section{Conclusion}
+We have presented a corrected mathematical foundation and end-to-end machine-checked Lean~4 formalization of the 5-state, 4-symbol cyclic Syracuse transducer $\mathcal{M}'$. By proving carry-invariant arithmetic soundness directly on semi-infinite tape configurations, establishing $\gap_t \ge 2$ as the exact collision boundary, rigorously separating finite-horizon from conditional infinite-horizon buffer guarantees, and isolating unconditional soliton propagation from the global Collatz hypothesis, the resulting framework provides a verified baseline for pipelined arithmetic automata.
+
+\section*{Reproducibility Statement}
+\begin{sloppypar}
+The complete Lean~4 formalization (\texttt{lean/CyclicTransducer.lean}, pinned via \texttt{lean/lean-toolchain} to \texttt{leanprover/lean4:v4.14.0} with zero external dependencies), Python discrete-event regression suite (\texttt{simulator/verify\_cyclic\_transducer.py}), LaTeX source, verified BibTeX database, and audit reports are archived at \url{https://github.com/varshney-lakshya/Collatz-Turing} and Zenodo record \cite{varshney2026notes} (DOI: \href{https://doi.org/10.5281/zenodo.24223304}{10.5281/zenodo.24223304}). Verification is reproduced via \texttt{lake build} inside \texttt{lean/} and \texttt{python simulator/verify\_cyclic\_transducer.py}.
+\end{sloppypar}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references_verified}
+
+\end{document}

@@ -1,193 +1,111 @@
-# Autonomous Multi-Trajectory Syracuse Transducers: Collision-Free Tape Architectures, Drift Invariants, and Asymptotic Soliton Arrays
+# Autonomous Multi-Trajectory Syracuse Transducers: Collision-Free Tape Architectures, Drift Invariants, and Conditional Soliton Arrays
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24223304.svg)](https://doi.org/10.5281/zenodo.24223304)
 [![Lean 4](https://img.shields.io/badge/Lean_4-v4.14.0-blue.svg)](https://leanprover.github.io/)
 [![Formal Verification](https://img.shields.io/badge/Verification-0_sorry-success.svg)](lean/CyclicTransducer.lean)
-[![Format](https://img.shields.io/badge/Format-IEEEtran_4.0_pages-blue.svg)](paper/syracuse_cyclic_array.pdf)
+[![Format](https://img.shields.io/badge/Format-IEEEtran_6_pages-blue.svg)](paper/paper_revised.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-This repository provides the formal specification, **machine-checked Lean 4 verification suite (0 unproved axioms or `sorry` gaps)**, discrete-event simulation harness, and publication-grade IEEE manuscript for the autonomous, cyclically pipelined 5-state, 4-symbol Turing transducer `M'`.
+This repository provides the audited mathematical specification, **pure Lean 4 operational and arithmetic formalization (`leanprover/lean4:v4.14.0`, zero external dependencies, zero `sorry`s, standard axioms only)**, Python discrete-event regression suite, verified BibTeX bibliography, and IEEE manuscript (`paper/paper_revised.tex` / `paper/paper_revised.pdf`) for the autonomous 5-state, 4-symbol cyclic Syracuse transducer `M'`.
 
 ---
 
-## 1. Abstract & System Model
+## 1. System Model and Audited Theoretical Scope
 
-While conventional arithmetic Turing machines evaluate scalar, single-shot operands on isolated tapes, streaming multi-trajectory evaluation introduces non-trivial spatial coupling: asymmetric bit-length expansion (`ΔL ≈ log₂(3) − k`) during Collatz ascent can induce inter-word carry overrun. 
-
-Machine `M'` operates on a standard right-infinite tape:
+Machine `M'` operates on a semi-infinite tape over `ℕ` (`Γ = {@, $, 0, 1}`, `Q = {A, B, C, D, E}`):
 
 ```text
-T = @ N1 [$] N2 [$] ... Nn [$] @^ω
+T_0 = @ w(N_1) $^S_1 w(N_2) $^S_2 ... w(N_n) $^S_n @^ω
 ```
 
-bounded on the left by sentinel `@` at cell 0 and extending rightward into an open absorbing horizon `@^ω`.
-
-In each physical pass `t`, `M'` computes the single-pass dyadic affine operator:
-
-$$\widetilde{T}(n) = \frac{3 \cdot \text{odd}(n) + 1}{2}$$
-
-where on-the-fly division by 2 is performed by overwriting the first sum bit with blank `$`. Residual (`ν₂ − 1`) divisions manifest as trailing zeros on the tape, which are consumed on the subsequent pass.
+- **Exact Single-Pass Map:** Each pass over an isolated positive integer `n ≥ 1` computes `T̃(n) = (3 * odd(n) + 1) / 2`, related to the accelerated Syracuse map `T` via `odd(T̃^t(n)) = T^t(odd(n))`, with unique positive fixed point `n = 2` (`01₂`).
+- **Undefined Cells Unreachability:** Carry states `{B, C, D}` maintain exact invariant `w + 2·c(q') = 3·b + c(q)` (`c(B)=2, c(C)=1, c(D)=0`). Because every positive binary word terminates in MSB `1`, exit into `(D, $)` or `(D, @)` is proved unreachable for all `n ≥ 1`.
+- **Exact Collision Boundary:** Between interior words `N_i` and `N_{i+1}`, `gap_t ≥ 2` is both necessary and sufficient for isolated non-interfering execution (`two_words_pass_isolated`, `gap_one_collides`).
+- **Five Drift Regimes:** Unrestricted `D_max = sup_{t ≥ 0} Δ_i(t)` is not assumed finite unconditionally. Finite-horizon `D_max^(H)` holds unconditionally (`regime_I_finite_horizon`); infinite supremum `D_max = +∞` admits no fixed finite initial buffer (`infinite_supremum_obstruction`); and under the explicit Collatz hypothesis `CollatzSyracuseHyp`, `D_max` is proved finite and all trajectories settle into rigid `v = 2` travelling solitons (`collatz_implies_soliton_array`).
 
 ![Single-word tape cell coordinates and bit-serial execution](paper/figures/fig1_tape_execution.png)
-
-*Figure 1: Single-word tape cell coordinates and bit-serial execution of `M'` for N = 11 (`1101` -> `10001` = 17). Left sentinel `@` remains stationary at cell 0. Blank `$` overwrites the consumed LSB at cell 1 (on-the-fly /2 odd-core reduction, Δtail = 1). Carries propagate rightward into the `$` buffer, advancing head by Δhead = 2.*
-
----
-
-## 2. Transition Function Specification
-
-Transducer `M'` is formalized over state set `Q = {A, B, C, D, E}` and alphabet `Γ = {@, $, 0, 1}`, containing **exactly 18 active transitions** over 20 domain cells. Structurally unreachable cells are `(D, $)` and `(D, @)`.
-
-| State | Symbol `@` | Symbol `$` | Symbol `0` | Symbol `1` | Operational Semantics |
-| :---: | :---: | :---: | :---: | :---: | :--- |
-| **A** | `(@, L, E)` | `($, R, A)` | `($, R, A)` | `($, R, B)` | Normalization, odd-core detection, right reflection |
-| **B** | `(0, R, C)` | `(0, R, C)` | `(0, R, C)` | `(1, R, B)` | Forward carry addition (`c_in = 0`) / Carry flush 1 |
-| **C** | `(1, R, A)` | `(1, R, A)` | `(1, R, D)` | `(0, R, B)` | Forward carry addition (`c_in = 1`) / Carry flush 2 |
-| **D** | `⊥` | `⊥` | `(0, R, D)` | `(1, R, C)` | Internal zero carry propagation |
-| **E** | `(@, R, A)` | `($, L, E)` | `(0, L, E)` | `(1, L, E)` | Non-destructive leftward rewind to cell 0 |
-
----
-
-## 3. Key Theoretical Contributions
-
-### 3.1 Universal Safety via Regime I (Asymptotic Buffer Sizing)
-For any arbitrary input vector `N = <N1, ..., Nn>`, inter-word collision is provably impossible for all passes `t >= 0` if the initial spacing satisfies:
-
-$$S_i \ge \mathcal{D}_{\max}(N_i, N_{i+1}) + 2$$
-
-where `D_max` is the cumulative drift differential. Modifying writes are strictly bounded by `write_max(N_i, t) = head(N_i, t) + 2 < tail(N_{i+1}, t)`, preventing carry overrun.
-
 ![Space-time inter-word displacement mechanics](paper/figures/fig2_drift_mechanics.png)
 
-*Figure 2: Space-time inter-word displacement mechanics under `M'`. In vector mode, inter-word coupling is fully governed by the single 1D spatial recurrence variable Δgap = Δtail - Δhead. Maintaining gap >= 2 preserves complete scalar operational equivalence for each word across the pipeline.*
+---
 
-### 3.2 Limits of Uniform Spacing: The Word-Length Invariant
-For synchronized identical trajectories (`N1 = N2 = N`), relative buffer contraction equals the exact net bit-growth of the number:
+## 2. Transition Function Specification (`M'`)
 
-$$\Delta \text{gap}_t = -\Delta L(N, t)$$
-
-Under uniform spacing `S = 3`, counterexample `N = <27, 27>` contracts as `gap: 3 -> 2 -> 2 -> 2 -> 1 -> 1 -> 0`, collapsing and fusing at Pass 6.
-
-### 3.3 Asymptotic Phase-Locking: Soliton Array Formation
-Contingent upon Collatz convergence, every trajectory reaches the unique singleton stationary fixed point `N = 2` (binary kernel `s = 01`):
-1. **Uniform Group Velocity**: Each soliton translates rigidly rightward at `v = 2` cells per cycle.
-2. **Spatial Distance Freezing**: Spatial gap velocity satisfies `Δgap = 2 - 2 = 0`, freezing relative inter-soliton distances permanently.
-3. **Travelling Wave Train**: The tape relaxes into a coherent, phase-locked soliton array:
-
-```text
-T_∞ = @ $^d0 s $^d1 s $^d2 ... s @^ω,    di >= 2
-```
-
-### 3.4 Reversible Inversion via Spatial Drift Decoupling
-While `T_tilde` is locally non-injective over odd integers, absolute and relative displacements `Δtail(N, t) = max{1, k_{t-1}}` record lost valuation entropy directly onto the spatial tape wake. A companion left-anchored transducer `M'_rev` reconstructs unique odd ancestors `n = (m · 2^k − 1)/3` sequentially without auxiliary registers.
+| State | `@` | `$` | `0` | `1` | Role |
+| :---: | :---: | :---: | :---: | :---: | :--- |
+| **A** | `(@, L, E)` | `($, R, A)` | `($, R, A)` | `($, R, B)` | Leading-zero erasure, odd-core entry, horizon reflection |
+| **B** | `(0, R, C)` | `(0, R, C)` | `(0, R, C)` | `(1, R, B)` | Carry `c = 2` addition / flush step 1 |
+| **C** | `(1, R, A)` | `(1, R, A)` | `(1, R, D)` | `(0, R, B)` | Carry `c = 1` addition / flush step 2 |
+| **D** | `⊥` | `⊥` | `(0, R, D)` | `(1, R, C)` | Carry `c = 0` internal zero propagation |
+| **E** | `(@, R, A)` | `($, L, E)` | `(0, L, E)` | `(1, L, E)` | Non-destructive leftward rewind to left wall `@` |
 
 ---
 
-## 4. Repository Structure
+## 3. Repository Structure
 
 ```text
-syracuse-turing-vectorised/
+Collatz-Turing/
 |-- paper/
-|   |-- syracuse_cyclic_array.tex      # Full IEEEtran 4.0-page manuscript source
-|   |-- syracuse_cyclic_array.pdf      # Compiled publication-ready PDF
+|   |-- paper_revised.tex              # Audited IEEEtran 6-page manuscript
+|   |-- paper_revised.pdf              # Compiled PDF (0 warnings, 0 overfull boxes)
+|   |-- references_verified.bib        # Verified primary-source BibTeX database
 |   `-- figures/
-|       |-- fig1_tape_execution.png    # Figure 1: Single-word tape execution
-|       `-- fig2_drift_mechanics.png   # Figure 2: Space-time drift mechanics
+|       |-- fig1_tape_execution.png    # Single-word execution illustration
+|       `-- fig2_drift_mechanics.png   # Space-time drift mechanics
 |-- lean/
-|   |-- lakefile.lean                  # Lake package configuration
+|   |-- lakefile.lean                  # Lake build configuration (@[default_target])
 |   |-- lean-toolchain                 # Pinned to leanprover/lean4:v4.14.0
-|   `-- CyclicTransducer.lean          # Formal M' specification & theorems (0 sorrys)
+|   `-- CyclicTransducer.lean          # Full operational & arithmetic Lean 4 proofs
 |-- simulator/
-|   `-- verify_cyclic_transducer.py    # Discrete-event regression harness
+|   `-- verify_cyclic_transducer.py    # Discrete-event Python regression suite
 |-- docs/
-|   |-- notes.txt                      # Technical notes and audit records
-|   `-- challenge.txt                  # Adversarial benchmarks & research roadmap
-|-- Makefile                           # Automated build, lint, and test targets
-|-- CITATION.cff                       # Citation metadata (v1.2.0)
+|   |-- notes.txt                      # Original working notes
+|   |-- challenge.txt                  # Benchmark definitions and open challenges
+|   `-- audit/
+|       |-- mathematical_audit.md      # Complete proof, assumption, and adversarial audit
+|       |-- lean_verification_report.md# Theorem traceability & #print axioms results
+|       |-- citation_audit.md          # Bibliographic & prior-art verification report
+|       `-- change_log.md              # Full modification history and justifications
+|-- Makefile                           # Automated Lean, Python, and PDF build targets
+|-- CITATION.cff                       # Citation metadata
 |-- LICENSE                            # MIT License
-`-- README.md                          # Repository documentation
+`-- README.md                          # Reproduction guide
 ```
 
 ---
 
-## 5. Machine-Checked Lean 4 Verification
+## 4. Exact Reproduction Guide
 
-The formal certification is contained in `lean/CyclicTransducer.lean` (**0 `sorry`s, 0 unproved axioms**):
+### 4.1 Compiling the Lean 4 Formalization
+Requires `elan` / Lean `v4.14.0` (automatically selected by `lean/lean-toolchain`). Zero external packages are required.
+```bash
+cd lean
+lake clean
+lake build
+```
+Single-file check (or paste into [live.lean-lang.org](https://live.lean-lang.org/)):
+```bash
+cd lean
+lake env lean CyclicTransducer.lean
+```
 
-| # | Formal Theorem Identifier | Mathematical Invariant | Proof Technique |
-| :---: | :--- | :--- | :---: |
-| 1 | `active_transitions_eq_eighteen` | Exactly 18 active transitions over 20 domain cells | `decide` |
-| 2 | `state_count_eq_five` | State space cardinality &#124;Q&#124; = 5 | `decide` |
-| 3 | `symbol_count_eq_four` | Tape alphabet cardinality &#124;Γ&#124; = 4 | `decide` |
-| 4 | `tail_disp_pos` | Universal tail progress: Δtail ≥ 1 | `omega` |
-| 5 | `tail_disp_eq_one_of_k_one` | Shift is 1 when k = 1: Δtail = 1 | `rfl` |
-| 6 | `tail_disp_ge_two_of_k_ge_two` | Shift is ≥ 2 when k ≥ 2: Δtail ≥ 2 | `omega` |
-| 7 | `initial_compression_eq_neg_one` | Initial compression: Δgap₀ = 1 − 2 = −1 | `rfl` |
-| 8 | `regime_I_collision_freedom` | Buffer preservation: S > D_max ⇒ gap ≥ 1 | `omega` |
-| 9 | `regime_I_safe_separation` | Safe separation: S ≥ D_max + 2 ⇒ gap ≥ 2 | `omega` |
-| 10 | `write_separation_sound` | Safety invariant: head₁ + 2 < tail₂ | `omega` |
-| 11 | `soliton_rigid_translation` | Attractor velocity equality: v_tail = v_head | `rfl` |
-| 12 | `soliton_group_velocity` | Attractor group velocity: v = 2 cells/pass | `rfl` |
-| 13 | `soliton_gap_freezing` | Spatial gap velocity freezing: v_tail − v_head = 0 | `decide` |
-| 14 | `reverse_exactness` | Algebraic preimage recovery: n = (m · 2^k − 1)/3 | `omega` |
-| 15 | `identical_words_gap_compression` | Identical trajectories: Δgap = −ΔL | `omega` |
-
----
-
-## 6. Build and Verification Guide
-
-### 6.1 Running the Python Discrete-Event Simulator
+### 4.2 Running the Python Regression Simulator
 ```bash
 python simulator/verify_cyclic_transducer.py
 ```
-**Regression Output**:
-```text
-======================================================================
-M' SYRACUSE TRANSDUCER FORMAL REGRESSION TEST SUITE
-======================================================================
-[Test 1] Attractor Soliton Orbit: N = <1>, S = 3 -> Group velocity v = 2 cells/pass: VERIFIED.
-[Test 2] Critical Safety Boundary: N = <7, 1>, S = 3 -> Word isolation preserved: VERIFIED.
-[Test 3] Counterexample to S=3 Sufficiency: N = <27, 27>, S = 3 -> Collision at Pass 6: VERIFIED.
-[Test 4] Regime I Resolution: N = <27, 27>, S = 15 -> Complete isolation preserved: VERIFIED.
-======================================================================
-ALL 4 REGRESSION BENCHMARKS PASSED SUCCESSFULLY.
-======================================================================
-```
 
-### 6.2 Compiling the Lean 4 Corpus
-Requires Lean 4 (toolchain `leanprover/lean4:v4.14.0`).
-Inside `lean/`:
+### 4.3 Building the IEEE Manuscript (`pdflatex` + `bibtex`)
 ```bash
-lake build
+cd paper
+pdflatex -interaction=nonstopmode paper_revised.tex
+bibtex paper_revised
+pdflatex -interaction=nonstopmode paper_revised.tex
+pdflatex -interaction=nonstopmode paper_revised.tex
 ```
-Or paste `lean/CyclicTransducer.lean` into the [Lean 4 Web Editor](https://live.lean-lang.org/).
-
-### 6.3 Recompiling the IEEE Manuscript
-Inside `paper/`:
-```bash
-pdflatex -interaction=nonstopmode syracuse_cyclic_array.tex
-pdflatex -interaction=nonstopmode syracuse_cyclic_array.tex
-```
+Or run everything via `make preflight` (on Unix/GNU Make environments).
 
 ---
 
-## 7. BibTeX Citation
-
-```bibtex
-@article{varshney2026autonomous,
-  author    = {Lakshya Varshney},
-  title     = {Autonomous Multi-Trajectory Syracuse Transducers: Collision-Free Tape Architectures, Drift Invariants, and Asymptotic Soliton Arrays},
-  journal   = {arXiv preprint},
-  year      = {2026},
-  doi       = {10.5281/zenodo.24223304},
-  url       = {https://doi.org/10.5281/zenodo.24223304},
-  note      = {Formal verification in Lean 4 (0 sorrys)}
-}
-```
-
----
-
-## 8. Author
+## 5. Author
 
 **Lakshya Varshney**  
 Department of Electronics and Telecommunication Engineering  
@@ -195,13 +113,3 @@ COEP Technological University, Pune 411005, Maharashtra, India
 Email: [contact.lakshyavarshney@gmail.com](mailto:contact.lakshyavarshney@gmail.com)  
 ORCID: [0009-0004-7688-1091](https://orcid.org/0009-0004-7688-1091)  
 GitHub: [@varshney-lakshya](https://github.com/varshney-lakshya)
-
----
-
-## Quick Share (QR Code)
-
-- **Repository**: [https://github.com/varshney-lakshya/Collatz-Turing](https://github.com/varshney-lakshya/Collatz-Turing)
-- **Live / Reference**: [https://doi.org/10.5281/zenodo.24223304](https://doi.org/10.5281/zenodo.24223304)
-- **Contact**: [contact.lakshyavarshney@gmail.com](mailto:contact.lakshyavarshney@gmail.com)
-
-<img src="docs/qr_repo.png" alt="QR Code for Collatz-Turing" width="160" />
