@@ -1,6 +1,6 @@
 # Autonomous Multi-Trajectory Syracuse Transducers: Collision-Free Tape Architectures, Drift Invariants, and Conditional Soliton Arrays
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24223304.svg)](https://doi.org/10.5281/zenodo.24223304)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25871055.svg)](https://doi.org/10.5281/zenodo.25871055)
 [![Lean 4](https://img.shields.io/badge/Lean_4-v4.14.0-blue.svg)](https://leanprover.github.io/)
 [![Formal Verification](https://img.shields.io/badge/Verification-0_sorry-success.svg)](lean/CyclicTransducer.lean)
 [![Format](https://img.shields.io/badge/Format-IEEEtran_6_pages-blue.svg)](paper/syracuse_transducer.pdf)

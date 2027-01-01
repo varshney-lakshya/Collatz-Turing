@@ -21,7 +21,7 @@
 | `yokoyama2020` (old) | **Fabricated / Mismatched** | Old entry cited *T. Yokoyama, LNCS 12227, pp. 3–18* (LNCS 12227 pp. 3–32 is Marek Perkowski) | Function universality and semantics of reversible Turing machines | **Replaced** with H. B. Axelsen & R. Gl\"uck, *Acta Informatica* 53(5), 2016, DOI `10.1007/s00236-015-0253-y` (pages omitted as unverified) |
 | `moura2021` | **Verified** | L. de Moura & S. Ullrich, *CADE-28*, LNCS 12699, pp. 625–635, DOI `10.1007/978-3-030-79876-5_37` | Lean 4 theorem prover & kernel verification | Retained (DOI added) |
 | `wolfram2002` | **Verified** | S. Wolfram, *A New Kind of Science*, Wolfram Media, ISBN `978-1579550080` (2002) | Open cellular automaton embedding context | Retained (ISBN added) |
-| `varshney2026notes` | **Artifact Record** | Zenodo DOI `10.5281/zenodo.24223304`, Nov. 2026 (matches local `CITATION.cff`) | Software/proof archive citation (non-peer-reviewed artifact) | Clearly labeled as artifact archive |
+| `varshney2027notes` | **Artifact Record** | Zenodo DOI `10.5281/zenodo.25871055`, Jan. 2027 (v1.1.0, matches local `CITATION.cff`) | Software/proof archive citation (non-peer-reviewed artifact) | Clearly labeled as artifact archive |
 
 ---
 
